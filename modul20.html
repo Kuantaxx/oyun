@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TYMM Fizik: Hareket Lab (HOLO-G / DENİZ)</title>
+
+  <script>
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            tech: ["Orbitron", "sans-serif"],
+            mono: ["Share Tech Mono", "monospace"],
+            body: ["Rajdhani", "sans-serif"],
+          },
+          colors: {
+            cyber: {
+              bg: "#050505",
+              panel: "#0f172a",
+              cyan: "#00f3ff",
+              blue: "#3b82f6",
+              red: "#ff2a2a",
+              purple: "#d946ef",
+              orange: "#f97316",
+              emerald: "#22c55e",
+              slate: "#94a3b8",
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com?plugins=line-clamp"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    html, body { margin:0; padding:0; width:100%; height:100%; background:#050505; color:#e2e8f0; font-family: Rajdhani, sans-serif; overflow:hidden; }
+    .font-tech { font-family: Orbitron, sans-serif; }
+    .font-mono { font-family: "Share Tech Mono", monospace; }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(15,23,42,.65); }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.55); }
+
+    .glass-panel{
+      background: linear-gradient(145deg, rgba(15,23,42,.92), rgba(2,6,23,.78));
+      backdrop-filter: blur(10px);
+      border-right: 1px solid rgba(59,130,246,0.25);
+      box-shadow: 0 18px 60px rgba(0,0,0,.55);
+    }
+    .glass-top{
+      background: linear-gradient(145deg, rgba(15,23,42,.80), rgba(0,0,0,.55));
+      backdrop-filter: blur(10px);
+    }
+
+    .seg{ display:flex; gap:8px; padding:6px; border:1px solid rgba(71,85,105,.65); border-radius:999px; background: rgba(2,6,23,.35); }
+    .seg button{
+      flex:1; padding:10px 12px; border-radius:999px;
+      font-weight:800; font-size:11px; letter-spacing:.10em; text-transform:uppercase;
+      transition:.15s ease;
+    }
+    .seg button.active{
+      background: linear-gradient(90deg, rgba(59,130,246,.95), rgba(0,243,255,.75));
+      color:white;
+      box-shadow: 0 10px 25px rgba(59,130,246,.15);
+    }
+    .seg button:not(.active){ color: rgba(226,232,240,.82); }
+    .seg button:not(.active):hover{ background: rgba(148,163,184,.10); }
+
+    .motion-card{
+      transition: transform .16s ease, opacity .16s ease, background .16s ease, border-color .16s ease;
+      cursor:pointer; opacity:.80;
+      background: rgba(255,255,255,0.03);
+      border:1px solid rgba(255,255,255,0.08);
+    }
+    .motion-card:hover{ opacity:1; transform: translateX(2px); background: rgba(255,255,255,0.08); }
+    .motion-card.active{
+      opacity:1;
+      background: linear-gradient(90deg, rgba(59,130,246,0.22), transparent);
+      border-color: rgba(0,243,255,0.45);
+      box-shadow: inset 10px 0 20px -10px rgba(0,243,255,0.30);
+    }
+
+    .hud-card{
+      backdrop-filter: blur(10px);
+      border-radius: 14px;
+      max-width: min(460px, 92vw);
+      box-shadow: 0 12px 30px rgba(0,0,0,.35);
+    }
+    .hud-btn{
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+    }
+    .hud-btn:hover{ background: rgba(255,255,255,.10); }
+
+    .scanline{ width:100%; height:2px; background: rgba(0,243,255,.10); position:absolute; top:0; left:0; animation: scan 3s linear infinite; pointer-events:none; }
+    @keyframes scan { 0%{ top:0 } 100%{ top:100% } }
+
+    .noise::before{
+      content:""; position:absolute; inset:0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E");
+      opacity:.12; pointer-events:none; mix-blend-mode: overlay;
+    }
+
+    .progress-track{ background: rgba(148,163,184,.25); height:6px; border-radius:999px; overflow:hidden; }
+    .progress-fill{ height:100%; width:0%; transition: width .25s ease; background: linear-gradient(90deg, rgba(34,197,94,0.95), rgba(0,243,255,0.65)); }
+
+    main, #sim-container { min-height: 0; }
+    #sim-container { min-height: 320px; }
+
+    canvas { display:block; width:100%; height:100%; cursor: crosshair; }
+    .kbd{ font-family: "Share Tech Mono", monospace; font-size: 10px; letter-spacing: .10em; }
+  </style>
+</head>
+
+<body class="flex h-screen w-full select-none">
+
+  <!-- INTRO MODAL -->
+  <div id="intro-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+    <div class="relative w-full max-w-5xl border border-cyber-cyan/60 bg-slate-900/80 shadow-[0_0_60px_rgba(0,243,255,0.18)] overflow-hidden rounded-2xl">
+      <div class="h-1 bg-gradient-to-r from-cyber-blue via-cyber-cyan to-cyber-orange"></div>
+      <div class="absolute inset-0 noise"></div>
+      <div class="relative p-7 md:p-10">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-8">
+          <div class="md:flex-1">
+            <div class="text-center md:text-left">
+              <div class="flex items-center justify-center md:justify-start gap-3">
+                <div class="w-12 h-12 rounded-xl bg-cyber-cyan/10 border border-cyber-cyan/30 flex items-center justify-center">
+                  <i class="fa-solid fa-cube text-2xl text-cyber-cyan"></i>
+                </div>
+                <div>
+                  <h1 class="font-tech text-3xl md:text-4xl text-white tracking-widest mb-1">HAREKET LAB</h1>
+                  <p class="font-mono text-cyber-blue text-xs tracking-[0.35em]">TYMM 9 • HAREKET TÜRLERİ</p>
+                </div>
+              </div>
+
+              <p class="mt-5 text-slate-300/90 leading-relaxed max-w-2xl">
+                <span class="text-cyber-cyan font-bold">HOLO-G</span> ile serbest gözlem yap, <span class="text-cyber-orange font-bold">DENİZ</span> ile süreli görevleri tamamla.
+              </p>
+
+              <div class="mt-6 grid md:grid-cols-2 gap-4 text-sm">
+                <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+                  <h3 class="text-cyber-cyan font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-microscope"></i> HOLO-G
+                  </h3>
+                  <ul class="mt-3 space-y-2 text-slate-300/90">
+                    <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>Hareket türünü seç, animasyonu gözlemle.</span></li>
+                    <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>HUD “not” kutusu hızlı hatırlatma verir.</span></li>
+                  </ul>
+                </div>
+
+                <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+                  <h3 class="text-cyber-orange font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-stopwatch"></i> DENİZ
+                  </h3>
+                  <ul class="mt-3 space-y-2 text-slate-300/90">
+                    <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Karta tek tık = cevap seç + otomatik kontrol.</span></li>
+                    <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Doğruluk + hız ile puan topla.</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:w-[360px]">
+            <div class="text-xs text-slate-400 font-bold tracking-widest mb-3">BAŞLANGIÇ MODU</div>
+            <div class="seg" aria-label="Mod seçimi">
+              <button id="seg-holo" class="active" type="button" onclick="App.setMode('holo', {silent:true}); App.setIntroTip('holo')">
+                <i class="fa-solid fa-robot mr-2"></i> HOLO-G
+              </button>
+              <button id="seg-deniz" type="button" onclick="App.setMode('deniz', {silent:true}); App.setIntroTip('deniz')">
+                <i class="fa-solid fa-user-astronaut mr-2"></i> DENİZ
+              </button>
+            </div>
+
+            <div class="mt-4 p-4 rounded-xl border border-white/10 bg-black/30">
+              <div class="flex items-center justify-between gap-3">
+                <div class="text-[10px] font-mono text-slate-400 tracking-widest">HIZLI İPUCU</div>
+                <span class="text-[10px] font-mono text-slate-300" id="intro-tip-title">HOLO-G Serbest inceleme</span>
+              </div>
+              <p class="mt-2 text-sm text-slate-200/90 leading-relaxed" id="intro-tip-body">
+                Bir hareket seç, görseli incele. Üst soldaki not kutusu hızlı hatırlatma verir.
+              </p>
+            </div>
+
+            <button class="mt-5 w-full py-4 bg-gradient-to-r from-cyber-blue to-cyber-cyan hover:from-blue-600 hover:to-cyber-cyan text-white font-extrabold font-tech text-lg rounded-xl transition shadow-lg tracking-widest"
+              onclick="App.start()">SİSTEMİ BAŞLAT</button>
+
+            <p class="mt-3 text-[11px] text-slate-500 leading-relaxed">
+              Not: Modu içeriden istediğin an değiştirebilirsin (sol alt).
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEFT PANEL -->
+  <aside class="w-80 glass-panel flex flex-col z-20 shrink-0 border-r border-white/10">
+    <div class="h-16 flex items-center px-6 border-b border-white/10 bg-black/20">
+      <i class="fa-solid fa-diagram-project text-cyber-cyan mr-3"></i>
+      <div>
+        <h1 class="font-tech text-sm text-white tracking-wider">KONTROL PANELİ</h1>
+        <p class="text-[10px] text-slate-400 font-mono tracking-widest">HAREKET SEÇİMİ</p>
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-4 space-y-3">
+      <div id="card-translation" class="motion-card rounded-xl p-4" onclick="App.selectMotion('translation')">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-200">ÖTELEME</div>
+            <div class="text-xs text-slate-400 mt-1">Cisim konum değiştirir (eksene göre dönmez).</div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-cyber-blue/10 border border-cyber-blue/30 flex items-center justify-center text-cyber-blue">
+            <i class="fa-solid fa-arrow-right"></i>
+          </div>
+        </div>
+      </div>
+
+      <div id="card-rotation" class="motion-card rounded-xl p-4" onclick="App.selectMotion('rotation')">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-200">DÖNME</div>
+            <div class="text-xs text-slate-400 mt-1">Cisim bir eksen etrafında açısal yer değiştirir.</div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-cyber-orange/10 border border-cyber-orange/30 flex items-center justify-center text-cyber-orange">
+            <i class="fa-solid fa-rotate"></i>
+          </div>
+        </div>
+      </div>
+
+      <div id="card-vibration" class="motion-card rounded-xl p-4" onclick="App.selectMotion('vibration')">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-200">TİTREŞİM</div>
+            <div class="text-xs text-slate-400 mt-1">Denge çevresinde ileri-geri (salınım).</div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-cyber-purple/10 border border-cyber-purple/30 flex items-center justify-center text-cyber-purple">
+            <i class="fa-solid fa-wave-square"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 p-4 rounded-xl border border-white/10 bg-black/25">
+        <div class="flex items-center justify-between">
+          <div class="text-[10px] font-mono tracking-widest text-slate-400">DENİZ PUANI</div>
+          <div class="text-[10px] font-mono tracking-widest text-slate-300"><span id="score-val">0</span> P</div>
+        </div>
+        <div class="mt-3 progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="mt-2 text-[10px] font-mono tracking-widest text-slate-500">
+          Soru: <span id="quest-count">0/0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-4 border-t border-white/10 bg-black/40">
+      <div class="seg" id="inapp-seg">
+        <button id="btn-holo" class="active" onclick="App.setMode('holo')">
+          <i class="fa-solid fa-robot mr-2"></i> HOLO-G
+        </button>
+        <button id="btn-deniz" onclick="App.setMode('deniz')">
+          <i class="fa-solid fa-user-astronaut mr-2"></i> DENİZ
+        </button>
+      </div>
+      <div class="mt-3 text-[11px] text-slate-500 leading-relaxed">
+        Kısayol: <span class="kbd">1</span> Öteleme • <span class="kbd">2</span> Dönme • <span class="kbd">3</span> Titreşim
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 flex flex-col relative bg-[#050505] min-w-0 min-h-0">
+
+    <header class="glass-top border-b border-white/10 p-5 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 z-10 shrink-0">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[10px] text-cyber-blue font-mono border border-cyber-blue/30 px-2 py-0.5 rounded bg-blue-500/5" id="pill-topic">HAREKET TÜRLERİ</span>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-cyan/30 text-cyber-cyan bg-cyber-cyan/10 tracking-widest" id="mode-pill">MOD HOLO-G</span>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-white/10 text-slate-300 bg-white/5 tracking-widest" id="timer-wrap" style="display:none;">
+            KALAN <span id="timer-val">00</span>s
+          </span>
+        </div>
+        <h2 class="text-3xl md:text-4xl font-tech text-white mt-2 leading-none">Hareket Lab</h2>
+        <p class="mt-2 text-sm text-slate-300/80 max-w-3xl line-clamp-2" id="subtitle">
+          HOLO-G: seç ve gözle. DENİZ: karta tek tıkla cevap ver.
+        </p>
+      </div>
+
+      <div class="flex items-end gap-3">
+        <button class="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition"
+          onclick="App.toggleOverlays()" title="HUD Aç/Kapat">
+          <i class="fa-solid fa-layer-group"></i>
+        </button>
+        <button class="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition"
+          onclick="App.openIntro()" title="Yönergeler">
+          <i class="fa-solid fa-circle-question"></i>
+        </button>
+      </div>
+    </header>
+
+    <div id="sim-container" class="flex-1 relative overflow-hidden min-h-0">
+      <div class="scanline"></div>
+      <div class="absolute inset-0 noise pointer-events-none"></div>
+      <canvas id="mainCanvas"></canvas>
+
+      <!-- HOLO HUD -->
+      <div id="holo-overlay" class="hud-card absolute top-4 left-4 bg-black/55 border border-cyber-cyan/40 px-4 py-3 hidden pointer-events-auto z-30">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-circle-info text-cyber-cyan"></i>
+            <span class="text-[10px] font-tech tracking-widest text-cyber-cyan font-extrabold">HOLO-G NOTU</span>
+          </div>
+          <button class="hud-btn text-[10px] text-slate-200 font-mono tracking-widest" id="holo-toggle" onclick="App.toggleOverlayDetail('holo')">DETAY</button>
+        </div>
+        <p id="holo-text" class="text-white text-xs mt-1 leading-snug line-clamp-1">Bir hareket seçin.</p>
+      </div>
+
+      <!-- DENIZ HUD (BUTON YOK) -->
+      <div id="mission-overlay" class="hud-card absolute top-4 left-4 bg-black/60 border border-cyber-orange/45 px-4 py-3 hidden pointer-events-auto z-30">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-flag text-cyber-orange"></i>
+            <span class="text-[10px] font-tech tracking-widest text-cyber-orange font-extrabold">DENİZ GÖREVİ</span>
+            <span class="text-[10px] font-mono tracking-widest text-slate-300 border border-white/10 px-2 py-0.5 rounded bg-white/5" id="difficulty-pill">KOLAY</span>
+          </div>
+          <button class="hud-btn text-[10px] text-slate-200 font-mono tracking-widest" id="mission-toggle" onclick="App.toggleOverlayDetail('mission')">DETAY</button>
+        </div>
+        <p id="mission-text" class="text-white text-xs font-mono mt-1 leading-snug line-clamp-1">...</p>
+        <p id="mission-hint" class="text-slate-300 text-[11px] mt-1 leading-snug hidden">İpucu: ...</p>
+        <p class="text-[10px] text-slate-400 mt-2 font-mono tracking-widest">Cevap: Soldan tek tık</p>
+      </div>
+
+      <!-- RESULT MODAL -->
+      <div id="result-msg" class="absolute inset-0 bg-black/90 z-50 hidden flex flex-col items-center justify-center text-center p-6">
+        <i class="fa-solid fa-circle-check text-6xl text-emerald-400 mb-4" id="res-icon"></i>
+        <h2 class="text-3xl font-tech text-white mb-2" id="res-title">Başarılı</h2>
+        <p class="text-slate-300 font-mono mb-3 max-w-xl" id="res-desc">...</p>
+        <p class="text-slate-400 text-sm mb-6 max-w-xl" id="res-explain"></p>
+        <div class="flex gap-3">
+          <button class="px-8 py-3 bg-slate-800 border border-slate-600 text-white font-bold rounded-xl hover:bg-slate-700 transition" onclick="App.nextQuestion()">DEVAM ET</button>
+          <button class="px-8 py-3 bg-black/40 border border-white/10 text-slate-200 font-bold rounded-xl hover:bg-white/5 transition" onclick="App.retryQuestion()">TEKRAR DENE</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="shrink-0 border-t border-white/10 bg-slate-900/85 backdrop-blur p-4 md:p-5 relative z-20">
+      <div class="max-w-5xl mx-auto flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-4">
+          <div class="text-xs font-bold tracking-widest text-slate-400">KONTROLLER</div>
+          <div class="text-[10px] font-mono tracking-widest text-slate-500" id="control-caption">
+            HOLO-G: hareket seç. DENİZ: karta tek tıkla cevap ver.
+          </div>
+        </div>
+        <div class="text-sm text-slate-200/90" id="status-line">Durum: Hazır.</div>
+      </div>
+    </div>
+  </main>
+
+<script>
+  const App = {
+    canvas: null,
+    ctx: null,
+    dpr: 1,
+    animId: null,
+    missionInterval: null,
+
+    overlaysEnabled: true,
+    overlayDetail: { mission: false, holo: false },
+
+    state: {
+      mode: "holo",
+      selectedId: null,
+      time: 0,
+      particles: [],
+      // DENİZ
+      gameActive: false,
+      queue: [],
+      idx: 0,
+      total: 7,
+      score: 0,
+      timer: 0,
+      answeredThis: false
+    },
+
+    data: {
+      translation: { title: "Öteleme", desc: "Cisim konum değiştirir.", color: "#3b82f6" },
+      rotation: { title: "Dönme", desc: "Eksen etrafında açısal yer değiştirir.", color: "#f97316" },
+      vibration: { title: "Titreşim", desc: "Denge çevresinde ileri-geri (salınım).", color: "#d946ef" }
+    },
+
+    allMissions: [
+      { type:"translation", difficulty:"KOLAY", seconds:14,
+        q:"Düz bir koridorda yürürken vücudunun genel hareketini (dönme olmadan) düşün. Bu hangi hareket türüne girer?",
+        hint:"Cismin yönelimi değişmiyor; sadece konumu değişiyor.",
+        explain:"Koridorda yürürken cismin (vücudun) genel konumu değişir; belirli bir eksen etrafında dönme şartı yoktur." },
+
+      { type:"rotation", difficulty:"KOLAY", seconds:14,
+        q:"Kapı kolunu aşağı bastırırken kolun eksen etrafında yaptığı hareket nedir?",
+        hint:"Bir mil etrafında açısal yer değiştirme var.",
+        explain:"Kapı kolu kendi ekseni etrafında döner; bu tipik dönme hareketidir." },
+
+      { type:"vibration", difficulty:"KOLAY", seconds:14,
+        q:"Yay ucuna bağlı bir kütle ileri-geri gidip geliyor. Bu hareket türü nedir?",
+        hint:"Denge konumu çevresinde tekrar eden gidip-gelme var.",
+        explain:"Yay-kütle sistemi denge konumu etrafında salınır; titreşim/salınım hareketidir." },
+
+      { type:"rotation", difficulty:"ORTA", seconds:16,
+        q:"Bir vantilatör pervanesinin merkezi yerinde kalırken kanatlar sürekli yön değiştiriyor. Bu hangi harekettir?",
+        hint:"Merkez sabit, açısal konum değişiyor.",
+        explain:"Pervane sabit bir eksen etrafında dönerek açısal yer değiştirir." },
+
+      { type:"translation", difficulty:"ORTA", seconds:16,
+        q:"Asansör kabini yukarı çıkıyor. Kabinin tamamı için en uygun hareket türü hangisi?",
+        hint:"Kabinin her noktası (yaklaşık) aynı yönde yer değiştirir.",
+        explain:"Kabin bir bütün olarak yukarı doğru yer değiştirir; bu öteleme olarak sınıflanır." },
+
+      { type:"vibration", difficulty:"ORTA", seconds:16,
+        q:"Salıncakta sallanan bir çocuk (ileri-geri) hareket ediyor. Hareket türü nedir?",
+        hint:"Tekrarlayan gidip-gelme (periyodik) var.",
+        explain:"Salıncak hareketi denge konumu çevresinde gidip-gelme olduğundan titreşim/salınım hareketidir." }
+    ],
+
+    setIntroTip(mode){
+      const title = document.getElementById("intro-tip-title");
+      const body = document.getElementById("intro-tip-body");
+      if(mode === "holo"){
+        title.textContent = "HOLO-G Serbest inceleme";
+        body.textContent = "Bir hareket seç, görseli incele. Üst soldaki not kutusu hızlı hatırlatma verir.";
+      } else {
+        title.textContent = "DENİZ Tek tık cevap";
+        body.textContent = "Soruyu oku; soldan uygun hareket kartına bir kez tıkla. Sistem anında doğru/yanlış kontrol eder.";
+      }
+    },
+
+    start(){
+      document.getElementById("intro-modal").classList.add("hidden");
+      this.canvas = document.getElementById("mainCanvas");
+      this.ctx = this.canvas.getContext("2d", { alpha: true });
+
+      this.resize();
+      window.addEventListener("resize", () => this.resize());
+
+      window.addEventListener("keydown", (e) => {
+        if(e.key === "1") this.selectMotion("translation");
+        if(e.key === "2") this.selectMotion("rotation");
+        if(e.key === "3") this.selectMotion("vibration");
+        if(e.key.toLowerCase() === "h") this.setMode("holo");
+        if(e.key.toLowerCase() === "d") this.setMode("deniz");
+      });
+
+      this.setMode(this.state.mode, {silent:true});
+      this.loop();
+    },
+
+    openIntro(){
+      document.getElementById("intro-modal").classList.remove("hidden");
+      document.getElementById("seg-holo").classList.toggle("active", this.state.mode === "holo");
+      document.getElementById("seg-deniz").classList.toggle("active", this.state.mode === "deniz");
+      this.setIntroTip(this.state.mode);
+    },
+
+    resize(){
+      const container = document.getElementById("sim-container");
+      const rect = container.getBoundingClientRect();
+      this.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      this.canvas.width = Math.floor(rect.width * this.dpr);
+      this.canvas.height = Math.floor(rect.height * this.dpr);
+      this.canvas.style.width = rect.width + "px";
+      this.canvas.style.height = rect.height + "px";
+      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    },
+
+    setMode(mode, opts={}){
+      if(mode !== "holo" && mode !== "deniz") return;
+
+      this.state.mode = mode;
+
+      document.getElementById("btn-holo").classList.toggle("active", mode === "holo");
+      document.getElementById("btn-deniz").classList.toggle("active", mode === "deniz");
+      document.getElementById("seg-holo").classList.toggle("active", mode === "holo");
+      document.getElementById("seg-deniz").classList.toggle("active", mode === "deniz");
+
+      const pill = document.getElementById("mode-pill");
+      const timerWrap = document.getElementById("timer-wrap");
+
+      if(mode === "holo"){
+        pill.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-cyan/30 text-cyber-cyan bg-cyber-cyan/10 tracking-widest";
+        pill.textContent = "MOD HOLO-G";
+        timerWrap.style.display = "none";
+      } else {
+        pill.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-orange/30 text-cyber-orange bg-cyber-orange/10 tracking-widest";
+        pill.textContent = "MOD DENİZ";
+        timerWrap.style.display = "inline-flex";
+      }
+
+      document.getElementById("holo-overlay").classList.toggle("hidden", mode !== "holo" || !this.overlaysEnabled);
+      document.getElementById("mission-overlay").classList.toggle("hidden", mode !== "deniz" || !this.overlaysEnabled);
+
+      if(mode === "holo"){
+        this.stopMissionTimer();
+        this.state.gameActive = false;
+        document.getElementById("status-line").textContent = "Durum: HOLO-G — bir hareket seçin.";
+        document.getElementById("result-msg").classList.add("hidden");
+        this.updateHoloNote();
+      } else {
+        document.getElementById("status-line").textContent = "Durum: DENİZ — soldan karta tek tıkla cevap ver.";
+        this.startDeniz();
+      }
+
+      if(!opts.silent) this.state.particles = [];
+    },
+
+    toggleOverlays(){
+      this.overlaysEnabled = !this.overlaysEnabled;
+      document.getElementById("holo-overlay").classList.toggle("hidden", this.state.mode !== "holo" || !this.overlaysEnabled);
+      document.getElementById("mission-overlay").classList.toggle("hidden", this.state.mode !== "deniz" || !this.overlaysEnabled);
+    },
+
+    toggleOverlayDetail(kind){
+      if(kind !== "mission" && kind !== "holo") return;
+      this.overlayDetail[kind] = !this.overlayDetail[kind];
+
+      if(kind === "holo"){
+        const t = document.getElementById("holo-text");
+        const btn = document.getElementById("holo-toggle");
+        t.classList.toggle("line-clamp-1", !this.overlayDetail.holo);
+        t.classList.toggle("line-clamp-3", this.overlayDetail.holo);
+        btn.textContent = this.overlayDetail.holo ? "KISALT" : "DETAY";
+      } else {
+        const hint = document.getElementById("mission-hint");
+        const text = document.getElementById("mission-text");
+        const btn = document.getElementById("mission-toggle");
+        hint.classList.toggle("hidden", !this.overlayDetail.mission);
+        text.classList.toggle("line-clamp-1", !this.overlayDetail.mission);
+        text.classList.toggle("line-clamp-3", this.overlayDetail.mission);
+        btn.textContent = this.overlayDetail.mission ? "KISALT" : "DETAY";
+      }
+    },
+
+    // DENİZ: kart tıklandı mı otomatik kontrol
+    selectMotion(id){
+      if(!this.data[id]) return;
+
+      // sonuç ekranı açıksa (kaza ile) tıklamayı yok say
+      if(!document.getElementById("result-msg").classList.contains("hidden")) return;
+
+      this.state.selectedId = id;
+      this.state.particles = [];
+
+      ["translation","rotation","vibration"].forEach(k=>{
+        document.getElementById("card-" + k).classList.toggle("active", k === id);
+      });
+
+      if(this.state.mode === "holo"){
+        this.updateHoloNote();
+        document.getElementById("status-line").textContent = "Durum: HOLO-G — " + this.data[id].title + " gözlemleniyor.";
+        return;
+      }
+
+      // DENİZ: tek tık = cevapla
+      if(this.state.mode === "deniz" && this.state.gameActive && !this.state.answeredThis){
+        // UI state otursun diye mikro gecikme
+        setTimeout(() => this.checkAnswer(), 0);
+      }
+    },
+
+    updateHoloNote(){
+      const t = document.getElementById("holo-text");
+      if(!this.state.selectedId){
+        t.textContent = "Bir hareket seçin.";
+        return;
+      }
+      const d = this.data[this.state.selectedId];
+      const extra =
+        (this.state.selectedId === "translation")
+          ? "İpucu: yönelimi sabit tut; tüm noktalar paralel yer değiştirir."
+          : (this.state.selectedId === "rotation")
+          ? "İpucu: sabit eksen + açısal yer değiştirme arayın."
+          : "İpucu: denge konumu çevresinde periyodik gidip-gelme.";
+      t.textContent = d.title + " — " + d.desc + " " + extra;
+    },
+
+    // ---------- DENİZ ----------
+    startDeniz(){
+      this.state.gameActive = true;
+      this.state.score = 0;
+      this.state.idx = 0;
+      this.state.answeredThis = false;
+
+      const pool = [...this.allMissions];
+      // en az 1'er tane garanti
+      const must = ["translation","rotation","vibration"].map(tp => {
+        const c = pool.filter(m => m.type === tp);
+        return c[Math.floor(Math.random() * c.length)];
+      });
+      const rest = pool.filter(m => !must.includes(m));
+      rest.sort(() => 0.5 - Math.random());
+
+      this.state.queue = [...must, ...rest].slice(0, this.state.total);
+
+      document.getElementById("score-val").textContent = this.state.score;
+      document.getElementById("quest-count").textContent = `0/${this.state.queue.length}`;
+      document.getElementById("progress-fill").style.width = "0%";
+
+      this.loadQuestion();
+    },
+
+    loadQuestion(){
+      if(!this.state.gameActive) return;
+
+      if(this.state.idx >= this.state.queue.length){
+        this.finishDeniz();
+        return;
+      }
+
+      const m = this.state.queue[this.state.idx];
+      this.state.answeredThis = false;
+
+      document.getElementById("quest-count").textContent = `${this.state.idx + 1}/${this.state.queue.length}`;
+      document.getElementById("mission-text").textContent = m.q;
+      document.getElementById("mission-hint").textContent = "İpucu: " + m.hint;
+      document.getElementById("mission-hint").classList.add("hidden");
+      this.overlayDetail.mission = false;
+      document.getElementById("mission-toggle").textContent = "DETAY";
+
+      const diffPill = document.getElementById("difficulty-pill");
+      diffPill.textContent = m.difficulty;
+
+      const pct = (this.state.idx / this.state.queue.length) * 100;
+      document.getElementById("progress-fill").style.width = pct.toFixed(0) + "%";
+
+      this.state.timer = m.seconds;
+      this.updateTimerUI(true);
+      this.startMissionTimer();
+
+      this.state.selectedId = null;
+      ["translation","rotation","vibration"].forEach(k=>{
+        document.getElementById("card-" + k).classList.remove("active");
+      });
+
+      document.getElementById("mission-overlay").classList.toggle("hidden", !this.overlaysEnabled);
+      document.getElementById("holo-overlay").classList.add("hidden");
+      document.getElementById("status-line").textContent = "Durum: DENİZ — soldan uygun karta tek tıkla.";
+    },
+
+    startMissionTimer(){
+      this.stopMissionTimer();
+      this.missionInterval = setInterval(() => {
+        if(this.state.mode !== "deniz" || !this.state.gameActive) return;
+        if(this.state.answeredThis) return;
+
+        this.state.timer -= 1;
+        this.updateTimerUI(false);
+
+        if(this.state.timer <= 0){
+          this.state.timer = 0;
+          this.updateTimerUI(false);
+          this.showResult(false, "Süre doldu.", "Bu soruda süre bitti.", this.state.queue[this.state.idx].explain);
+        }
+      }, 1000);
+    },
+
+    stopMissionTimer(){
+      if(this.missionInterval){
+        clearInterval(this.missionInterval);
+        this.missionInterval = null;
+      }
+    },
+
+    updateTimerUI(force){
+      const t = Math.max(0, this.state.timer);
+      document.getElementById("timer-val").textContent = String(t).padStart(2, "0");
+      if(force) document.getElementById("timer-wrap").style.display = (this.state.mode === "deniz") ? "inline-flex" : "none";
+    },
+
+    checkAnswer(){
+      if(this.state.mode !== "deniz" || !this.state.gameActive) return;
+      if(this.state.answeredThis) return;
+
+      const m = this.state.queue[this.state.idx];
+
+      if(!this.state.selectedId){
+        this.showResult(false, "Seçim yok.", "Cevaplamak için bir hareket seçmelisiniz.", "İpucu: Önce soldan bir hareket kartına tıklayın.");
+        return;
+      }
+
+      const correct = (this.state.selectedId === m.type);
+
+      if(correct){
+        const base = (m.difficulty === "KOLAY") ? 10 : (m.difficulty === "ORTA") ? 14 : 18;
+        const add = Math.min(base + 6, Math.floor(base + Math.max(0, this.state.timer) * 0.35));
+        this.state.score += add;
+        document.getElementById("score-val").textContent = this.state.score;
+      }
+
+      const title = correct ? "Doğru!" : "Yanlış.";
+      const desc = correct ? "Harika. Bir sonraki soruya geçebilirsin." : ("Doğru cevap: " + this.data[m.type].title);
+      this.showResult(correct, title, desc, m.explain);
+    },
+
+    showResult(success, title, desc, explain){
+      this.state.answeredThis = true;
+      this.stopMissionTimer();
+
+      const modal = document.getElementById("result-msg");
+      const icon = document.getElementById("res-icon");
+      const t = document.getElementById("res-title");
+      const d = document.getElementById("res-desc");
+      const e = document.getElementById("res-explain");
+
+      modal.classList.remove("hidden");
+
+      if(success){
+        icon.className = "fa-solid fa-circle-check text-6xl text-emerald-400 mb-4";
+        t.textContent = title;
+        t.className = "text-3xl font-tech text-emerald-400 mb-2";
+      } else {
+        icon.className = "fa-solid fa-triangle-exclamation text-6xl text-cyber-red mb-4";
+        t.textContent = title;
+        t.className = "text-3xl font-tech text-cyber-red mb-2";
+      }
+
+      d.textContent = desc;
+      e.textContent = explain || "";
+      document.getElementById("status-line").textContent = "Durum: Sonuç görüntüleniyor.";
+    },
+
+    nextQuestion(){
+      document.getElementById("result-msg").classList.add("hidden");
+      if(this.state.mode === "deniz" && this.state.gameActive){
+        this.state.idx += 1;
+        this.loadQuestion();
+      }
+    },
+
+    retryQuestion(){
+      document.getElementById("result-msg").classList.add("hidden");
+      if(this.state.mode === "deniz" && this.state.gameActive){
+        this.state.answeredThis = false;
+        const m = this.state.queue[this.state.idx];
+        this.state.timer = m.seconds;
+        this.updateTimerUI(true);
+        this.startMissionTimer();
+        document.getElementById("status-line").textContent = "Durum: DENİZ — tekrar dene (soldan tek tık).";
+      }
+    },
+
+    finishDeniz(){
+      this.stopMissionTimer();
+      this.state.gameActive = false;
+      document.getElementById("progress-fill").style.width = "100%";
+
+      this.showResult(true, "Parkur tamamlandı!", `Skor: ${this.state.score} P • ${this.state.queue.length} soru`, "İstersen yeniden başlatabilir veya HOLO-G’ye geçebilirsin.");
+      const btns = document.querySelectorAll("#result-msg button");
+      btns[0].textContent = "YENİDEN BAŞLAT";
+      btns[0].onclick = () => {
+        document.getElementById("result-msg").classList.add("hidden");
+        btns[0].textContent = "DEVAM ET";
+        btns[0].onclick = () => App.nextQuestion();
+        btns[1].textContent = "TEKRAR DENE";
+        btns[1].onclick = () => App.retryQuestion();
+        App.startDeniz();
+      };
+      btns[1].textContent = "HOLO-G’YE GEÇ";
+      btns[1].onclick = () => {
+        document.getElementById("result-msg").classList.add("hidden");
+        btns[0].textContent = "DEVAM ET";
+        btns[0].onclick = () => App.nextQuestion();
+        btns[1].textContent = "TEKRAR DENE";
+        btns[1].onclick = () => App.retryQuestion();
+        App.setMode("holo");
+      };
+    },
+
+    hexToRgba(hex, a){
+      const h = hex.replace("#", "");
+      const r = parseInt(h.slice(0,2), 16);
+      const g = parseInt(h.slice(2,4), 16);
+      const b = parseInt(h.slice(4,6), 16);
+      return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a))})`;
+    },
+
+    drawGrid(w,h){
+      const ctx = this.ctx;
+      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+      ctx.lineWidth = 1;
+      const step = 40;
+      for(let x=0; x<=w; x+=step){
+        ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke();
+      }
+      for(let y=0; y<=h; y+=step){
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+      }
+    },
+
+    drawObject(x, y, angle, color){
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      ctx.shadowColor = "rgba(0,0,0,0.35)";
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 6;
+
+      ctx.fillStyle = "rgba(255,255,255,0.06)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI*2);
+      ctx.fill();
+
+      ctx.strokeStyle = this.hexToRgba(color, 0.95);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI*2);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(226,232,240,0.85)";
+      ctx.beginPath();
+      ctx.arc(12, 0, 4, 0, Math.PI*2);
+      ctx.fill();
+
+      ctx.restore();
+    },
+
+    update(){
+      const ctx = this.ctx;
+      const w = this.canvas.clientWidth;
+      const h = this.canvas.clientHeight;
+
+      ctx.clearRect(0,0,w,h);
+      this.state.time += 0.02;
+
+      this.drawGrid(w,h);
+
+      const cx = w/2, cy = h/2;
+
+      if(!this.state.selectedId){
+        ctx.strokeStyle = "rgba(148,163,184,0.25)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 44, 0, Math.PI*2);
+        ctx.stroke();
+        return;
+      }
+
+      const type = this.state.selectedId;
+      let x=cx, y=cy, angle=0, color=this.data[type].color;
+
+      if(type === "vibration"){
+        ctx.strokeStyle = "rgba(148,163,184,0.25)";
+        ctx.setLineDash([6,6]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy-70);
+        ctx.lineTo(cx, cy+70);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      if(type === "translation"){
+        const range = w * 0.55;
+        x = (w - range)/2 + ((this.state.time * 150) % range);
+        y = cy;
+        angle = 0;
+        if((this.state.time * 100) % 6 < 1) this.state.particles.push({x, y, a: 0.85});
+      } else if(type === "rotation"){
+        x = cx; y = cy; angle = this.state.time * 4;
+        this.state.particles.push({ x: cx + Math.cos(angle)*44, y: cy + Math.sin(angle)*44, a: 0.85 });
+      } else if(type === "vibration"){
+        x = cx + Math.sin(this.state.time * 5) * 110;
+        y = cy;
+        angle = 0;
+        this.state.particles.push({x, y, a: 0.85});
+      }
+
+      for(let i=this.state.particles.length-1; i>=0; i--){
+        const p = this.state.particles[i];
+        p.a -= 0.02;
+        if(p.a <= 0){ this.state.particles.splice(i,1); continue; }
+        ctx.fillStyle = this.hexToRgba(color, p.a);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3, 0, Math.PI*2);
+        ctx.fill();
+      }
+
+      this.drawObject(x,y,angle,color);
+    },
+
+    loop(){
+      this.update();
+      this.animId = requestAnimationFrame(()=>this.loop());
+    }
+  };
+</script>
+
+</body>
+</html>

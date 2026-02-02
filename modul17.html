@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Modül 17: Alt Dallar (Offline Safe)</title>
+  
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* === KRİTİK CSS (Tailwind Olmadan Çalışması İçin) === */
+    html, body { margin:0; padding:0; width:100%; height:100%; background:#050505; color:#e2e8f0; font-family: 'Rajdhani', sans-serif; overflow:hidden; }
+    * { box-sizing: border-box; }
+
+    /* Layout Utilities */
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .gap-4 { gap: 16px; }
+    .w-full { width: 100%; }
+    .h-full { height: 100%; }
+    .absolute { position: absolute; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .hidden { display: none !important; }
+    .relative { position: relative; }
+    
+    /* Fontlar */
+    .font-tech { font-family: 'Orbitron', sans-serif; }
+    .font-mono { font-family: 'Share Tech Mono', monospace; }
+
+    /* Renkler & Paneller */
+    .text-cyan { color: #00f3ff; }
+    .text-orange { color: #f97316; }
+    .text-white { color: #fff; }
+    .text-slate-300 { color: #cbd5e1; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-red { color: #ff2a2a; }
+    .text-green { color: #22c55e; }
+
+    /* Buttons */
+    .btn-press { cursor: pointer; transition: transform 0.1s; user-select: none; }
+    .btn-press:active { transform: scale(0.96); }
+    
+    .btn-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: #fff; }
+    .btn-icon:hover { background: rgba(255,255,255,0.1); }
+
+    .btn-primary { 
+      width: 100%; padding: 14px; 
+      background: linear-gradient(90deg, #3b82f6, #00f3ff); 
+      border: none; border-radius: 12px; 
+      color: white; font-family: 'Orbitron', sans-serif; font-weight: 800; letter-spacing: 1px;
+      margin-top: 20px;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+
+    /* Modal Style */
+    .modal-overlay {
+      position: absolute; inset: 0; z-index: 100;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(8px); /* Blur efekti */
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-box {
+      width: 100%; max-width: 800px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(0, 243, 255, 0.3);
+      border-radius: 16px;
+      box-shadow: 0 0 40px rgba(0,0,0,0.5);
+      overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .modal-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: flex-start; }
+    .modal-body { padding: 20px; }
+
+    /* Segmented Control */
+    .seg-wrap { display: flex; background: rgba(0,0,0,0.3); padding: 4px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 15px; }
+    .seg-btn { flex: 1; padding: 10px; border-radius: 99px; border: none; background: transparent; color: #94a3b8; font-weight: bold; font-size: 11px; letter-spacing: 1px; }
+    .seg-btn.active { background: #3b82f6; color: white; background: linear-gradient(90deg, #3b82f6, #00f3ff); }
+
+    /* Intro Cards */
+    .intro-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); padding: 15px; border-radius: 12px; margin-bottom: 10px; display: none; }
+    .intro-card.active { display: block; border-color: rgba(0,243,255,0.4); background: rgba(0,243,255,0.05); }
+    .bullet { display: flex; gap: 10px; font-size: 13px; color: #cbd5e1; margin-top: 8px; align-items: center; }
+
+    /* Header */
+    header { height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid rgba(255,255,255,0.1); background: rgba(15,23,42,0.8); z-index: 10; position: relative; }
+    .header-left { display: flex; flex-direction: column; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    
+    /* Device Select */
+    .device-bar { display: flex; gap: 8px; margin-top: 4px; align-items: center; }
+    select { background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 5px 10px; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; }
+    .btn-sm { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: bold; }
+    
+    /* Sidebar */
+    .sidebar { width: 300px; border-left: 1px solid rgba(255,255,255,0.1); background: rgba(15,23,42,0.6); display: flex; flex-direction: column; overflow: hidden; }
+    .branch-list { overflow-y: auto; flex: 1; padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+    .branch-card { 
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); 
+      padding: 10px; border-radius: 10px; text-align: left; cursor: pointer; transition: 0.2s;
+      display: flex; flex-direction: column; gap: 5px; height: 100%;
+    }
+    .branch-card:hover { background: rgba(255,255,255,0.08); border-color: rgba(0,243,255,0.3); transform: translateY(-2px); }
+    .branch-icon { width: 32px; height: 32px; border-radius: 8px; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; margin-bottom: 5px; font-size: 14px; }
+    .branch-title { font-size: 11px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+
+    /* Canvas Area */
+    #sim-wrap { flex: 1; position: relative; overflow: hidden; background: #050505; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* HUD */
+    .hud { position: absolute; top: 15px; left: 15px; background: rgba(0,0,0,0.7); border: 1px solid rgba(0,243,255,0.3); padding: 10px 15px; border-radius: 12px; max-width: 400px; pointer-events: auto; }
+    .hud-title { font-size: 10px; font-family: 'Orbitron'; color: #00f3ff; letter-spacing: 1px; font-weight: bold; display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .hud-text { font-size: 12px; color: #fff; line-height: 1.4; }
+    
+    .hud.mission { border-color: #f97316; }
+    .hud.mission .hud-title { color: #f97316; }
+
+    /* Feedback Box */
+    .feedback-box { padding: 15px; background: rgba(0,0,0,0.4); border-top: 1px solid rgba(255,255,255,0.1); }
+    .fb-tag { font-size: 10px; font-weight: bold; letter-spacing: 1px; margin-bottom: 4px; font-family: 'Share Tech Mono'; }
+    .fb-text { font-size: 12px; color: #cbd5e1; }
+
+    /* Results */
+    .result-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.9); z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+    .res-icon { font-size: 60px; margin-bottom: 20px; }
+    .res-btn { padding: 12px 30px; background: #334155; color: white; border: 1px solid #475569; border-radius: 8px; font-weight: bold; cursor: pointer; margin: 5px; }
+    .res-btn:hover { background: #475569; }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+      .sidebar { display: none; } /* Mobilde çekmece olur, burada basit tuttum */
+      header { padding: 0 10px; }
+      .branch-list { grid-template-columns: 1fr; }
+      .device-bar span { display: none; } /* Label gizle */
+      #mobile-toggle { display: block !important; }
+    }
+    #mobile-toggle { display: none; }
+    
+    /* Toast */
+    .toast-wrap { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 200; pointer-events: none; }
+    .toast { background: rgba(15,23,42,0.95); border: 1px solid rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 20px; color: white; font-weight: bold; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+    .toast.success { border-color: #22c55e; color: #22c55e; }
+    .toast.error { border-color: #ff2a2a; color: #ff2a2a; }
+  </style>
+</head>
+
+<body>
+  <div class="tmm-module flex w-full h-full" data-tmm-altdallar>
+
+    <div id="intro-modal" class="modal-overlay">
+      <div class="modal-box">
+        <div class="h-1" style="background: linear-gradient(90deg, #3b82f6, #00f3ff, #f97316); height: 4px; width: 100%;"></div>
+        <div class="modal-header">
+          <div class="flex items-center gap-3">
+            <div style="width:48px; height:48px; background:rgba(0,243,255,0.1); border-radius:12px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(0,243,255,0.3);">
+              <i class="fa-solid fa-diagram-project text-cyan" style="font-size: 24px;"></i>
+            </div>
+            <div>
+              <h1 class="font-tech text-white" style="font-size: 22px; letter-spacing: 1px;">ALT DALLAR SİMÜLASYONU</h1>
+              <p class="font-mono text-cyan" style="font-size: 10px; letter-spacing: 2px;">MODÜL 17 • SİSTEM HAZIR</p>
+            </div>
+          </div>
+          <button class="btn-icon btn-press" data-action="closeIntro"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="seg-wrap">
+            <button id="seg-holo" class="seg-btn btn-press active" data-action="introMode" data-mode="holo">HOLO-G (ÖĞRENME)</button>
+            <button id="seg-deniz" class="seg-btn btn-press" data-action="introMode" data-mode="deniz">DENİZ (OYUN)</button>
+          </div>
+
+          <div id="intro-card-holo" class="intro-card active">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-cyan font-tech text-sm">HOLO-G • CİHAZ ANALİZİ</span>
+              <i class="fa-solid fa-robot text-cyan"></i>
+            </div>
+            <div class="bullet"><i class="fa-solid fa-check text-cyan"></i> Üst menüden bir cihaz seç.</div>
+            <div class="bullet"><i class="fa-solid fa-check text-cyan"></i> Sağ menüden ilgili fizik alt dalını seç.</div>
+            <div class="bullet"><i class="fa-solid fa-check text-cyan"></i> Sistem sana anında geri bildirim verir.</div>
+          </div>
+
+          <div id="intro-card-deniz" class="intro-card">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-orange font-tech text-sm">DENİZ • ARIZA TEŞHİSİ</span>
+              <i class="fa-solid fa-user-astronaut text-orange"></i>
+            </div>
+            <div class="bullet"><i class="fa-solid fa-clock text-orange"></i> Her arıza için 12 saniyen var.</div>
+            <div class="bullet"><i class="fa-solid fa-triangle-exclamation text-orange"></i> Yanlış cevap can azaltır.</div>
+            <div class="bullet"><i class="fa-solid fa-trophy text-orange"></i> En yüksek seriyi yapmaya çalış.</div>
+          </div>
+
+          <button class="btn-primary btn-press" data-action="start">SİMÜLASYONU BAŞLAT</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-1 flex flex-col relative w-full h-full min-h-0">
+      
+      <header>
+        <div class="header-left">
+          <h2 class="font-tech text-white" style="font-size: 16px;" id="hdr-title">CİHAZ ANALİZİ</h2>
+          
+          <div class="device-bar" id="device-select-wrap">
+            <span class="font-mono text-slate-400 text-xs">SEÇİM:</span>
+            <button class="btn-sm btn-press" data-action="devicePrev"><i class="fa-solid fa-chevron-left"></i></button>
+            <select id="device-select"></select>
+            <button class="btn-sm btn-press" data-action="deviceNext"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="hidden" id="deniz-stats" style="display:none; align-items:center; gap:10px;">
+             <div class="font-mono text-orange font-bold text-xl" id="timer-val">00:12</div>
+             <div class="h-2 w-20 bg-slate-700 rounded-full overflow-hidden"><div id="health-bar" class="h-full bg-green-500 w-full transition-all"></div></div>
+          </div>
+          
+          <button class="btn-icon btn-press" id="btn-mode-toggle" title="Mod Değiştir" data-action="toggleMode">
+            <i class="fa-solid fa-repeat"></i>
+          </button>
+          <button class="btn-icon btn-press" data-action="openIntro" title="Yardım">
+            <i class="fa-solid fa-question"></i>
+          </button>
+          <button id="mobile-toggle" class="btn-icon btn-press" data-action="toggleSidebarM">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+        </div>
+      </header>
+
+      <div id="sim-wrap">
+        <canvas id="simCanvas"></canvas>
+        
+        <div id="holo-overlay" class="hud hidden">
+          <div class="hud-title"><i class="fa-solid fa-circle-info"></i> HOLO-G ANALİZ</div>
+          <div class="hud-text" id="holo-text">Bilgi yükleniyor...</div>
+        </div>
+
+        <div id="mission-overlay" class="hud mission hidden">
+          <div class="hud-title"><i class="fa-solid fa-flag"></i> GÖREV <span id="mission-timer-chip" class="text-white ml-2 text-xs border px-1 rounded">00:12</span></div>
+          <div class="hud-text font-mono" id="mission-text">Görev yükleniyor...</div>
+          <div class="hud-text text-orange mt-1 hidden" id="mission-hint">İpucu: ...</div>
+        </div>
+
+        <div class="toast-wrap hidden" id="toast-wrap">
+          <div class="toast" id="toast">
+            <i class="fa-solid fa-check"></i> <span id="toast-text">İŞLEM BAŞARILI</span>
+          </div>
+        </div>
+
+        <div id="result-msg" class="result-overlay hidden">
+          <i class="fa-solid fa-circle-check text-green res-icon" id="res-icon"></i>
+          <h2 class="font-tech text-white text-2xl mb-2" id="res-title">BAŞARILI</h2>
+          <p class="text-slate-300 font-mono mb-6" id="res-desc">Sistem onarıldı.</p>
+          <div class="flex">
+            <button class="res-btn btn-press" data-action="nextMission">DEVAM ET</button>
+            <button class="res-btn btn-press" data-action="retryMission">TEKRAR DENE</button>
+          </div>
+        </div>
+
+        <div id="game-over" class="result-overlay hidden">
+          <i class="fa-solid fa-skull-crossbones text-red res-icon"></i>
+          <h2 class="font-tech text-white text-2xl mb-2">SİSTEM ÇÖKTÜ</h2>
+          <p class="text-slate-300 font-mono mb-6">Kritik hata seviyesi aşıldı.</p>
+          <button class="res-btn btn-press" style="background:#dc2626; border-color:#ef4444;" data-action="restartDeniz">SİSTEMİ YENİDEN BAŞLAT</button>
+        </div>
+
+      </div>
+
+    </div>
+
+    <aside class="sidebar" id="sidebar-right">
+      <div class="p-3 border-b border-white/10 flex items-center gap-2 bg-black/20">
+        <i class="fa-solid fa-sitemap text-cyan"></i>
+        <span class="font-tech text-xs text-white tracking-wider">FİZİK ALT DALLARI</span>
+      </div>
+      
+      <div class="branch-list" id="branch-list">
+        </div>
+
+      <div class="feedback-box">
+        <div class="fb-tag text-cyan" id="feedback-tag">SİSTEM HAZIR</div>
+        <div class="fb-text" id="feedback-text">Bir mod seçerek başlayın.</div>
+      </div>
+    </aside>
+
+  </div>
+
+  <script>
+  (function(){
+    // === SAFE LOADER ===
+    if(window.TMMAltDallar && window.TMMAltDallar.mounted) return;
+    
+    // Veri Setleri
+    const Branches = [
+      { key:"MEKANİK", label:"MEKANİK", color:"#f97316", desc:"Kuvvet • Hareket", icon:"fa-person-running" },
+      { key:"OPTİK", label:"OPTİK", color:"#3b82f6", desc:"Işık • Mercek", icon:"fa-eye" },
+      { key:"TERMODİNAMİK", label:"TERMODİNAMİK", color:"#ef4444", desc:"Isı • Sıcaklık", icon:"fa-fire" },
+      { key:"ELEKTROMANYETİZMA", label:"ELEKTROMANYETİZMA", color:"#facc15", desc:"Elektrik • Mıknatıs", icon:"fa-bolt" },
+      { key:"ATOM FİZİĞİ", label:"ATOM FİZİĞİ", color:"#a855f7", desc:"Atom • Molekül", icon:"fa-atom" },
+      { key:"KATIHAL FİZİĞİ", label:"KATIHAL FİZİĞİ", color:"#22c55e", desc:"Kristal • Teknoloji", icon:"fa-microchip" },
+      { key:"NÜKLEER FİZİK", label:"NÜKLEER FİZİK", color:"#fb7185", desc:"Çekirdek • Radyasyon", icon:"fa-radiation" },
+      { key:"YÜKSEK ENERJİ & PLAZMA", label:"YÜKSEK ENERJİ", color:"#38bdf8", desc:"Parçacık • Plazma", icon:"fa-burst" },
+    ];
+
+    const Devices = [
+      { id:"bridge",  title:"Asma Köprü", branch:"MEKANİK", color:"#f97316", note:"Denge ve kuvvet analizi gerekir." },
+      { id:"fiber",   title:"Fiber Optik", branch:"OPTİK", color:"#3b82f6", note:"Tam yansıma prensibi ile veri iletimi." },
+      { id:"termos",  title:"Termos", branch:"TERMODİNAMİK", color:"#ef4444", note:"Isı yalıtımı ve transferi." },
+      { id:"maglev",  title:"Maglev Treni", branch:"ELEKTROMANYETİZMA", color:"#facc15", note:"Manyetik levitasyon ile sürtünmesiz hareket." },
+      { id:"chip",    title:"İşlemci (CPU)", branch:"KATIHAL FİZİĞİ", color:"#22c55e", note:"Yarı iletken teknolojisi ve kristal yapılar." }, 
+      { id:"laser",   title:"Lazer", branch:"ATOM FİZİĞİ", color:"#a855f7", note:"Uyarılmış emisyon ve atomik enerji düzeyleri." },
+      { id:"reactor", title:"Nükleer Reaktör", branch:"NÜKLEER FİZİK", color:"#fb7185", note:"Çekirdek bölünmesi (fisyon) enerjisi." },
+      { id:"tokamak", title:"Tokamak (Füzyon)", branch:"YÜKSEK ENERJİ & PLAZMA", color:"#38bdf8", note:"Plazmanın manyetik alanla hapsedilmesi." },
+    ];
+
+    const Missions = [
+      { q:"Köprü halatlarında aşırı gerilme var!", a:"MEKANİK", vis:"bridge", hint:"Kuvvet dengesi hangi dalın konusudur?" },
+      { q:"Fiber kabloda sinyal kırılması yanlış!", a:"OPTİK", vis:"fiber", hint:"Işığın davranışı hangi daldır?" },
+      { q:"Termos içindeki sıvı çabuk soğuyor!", a:"TERMODİNAMİK", vis:"termos", hint:"Isı alışverişi hangi dalın konusudur?" },
+      { q:"Maglev treni raylara sürtüyor!", a:"ELEKTROMANYETİZMA", vis:"maglev", hint:"Mıknatıslar ve manyetik alan." },
+      { q:"CPU aşırı ısınıyor, yarı iletken hatası!", a:"KATIHAL FİZİĞİ", vis:"chip", hint:"Kristal yapı ve yarı iletkenler." },
+      { q:"Lazer ışığı odaklanamıyor!", a:"ATOM FİZİĞİ", vis:"laser", hint:"Atomun enerji seviyeleri." },
+      { q:"Reaktörde radyasyon sızıntısı riski!", a:"NÜKLEER FİZİK", vis:"reactor", hint:"Çekirdek tepkimeleri." },
+      { q:"Plazma duvarlara çarpıp sönüyor!", a:"YÜKSEK ENERJİ & PLAZMA", vis:"tokamak", hint:"Yüksek enerji ve plazma hali." },
+    ];
+
+    function mount(root){
+      if(root.__mounted) return;
+      root.__mounted = true;
+
+      const $ = (sel) => root.querySelector(sel);
+      
+      // UI Elements
+      const els = {
+        intro: $('#intro-modal'),
+        segHolo: $('#seg-holo'), segDeniz: $('#seg-deniz'),
+        cardHolo: $('#intro-card-holo'), cardDeniz: $('#intro-card-deniz'),
+        
+        simWrap: $('#sim-wrap'), canvas: $('#simCanvas'),
+        deviceSel: $('#device-select'), deviceWrap: $('#device-select-wrap'),
+        hdrTitle: $('#hdr-title'),
+        
+        holoOverlay: $('#holo-overlay'), holoText: $('#holo-text'),
+        missionOverlay: $('#mission-overlay'), missionText: $('#mission-text'), missionHint: $('#mission-hint'),
+        missionTimerChip: $('#mission-timer-chip'),
+        
+        branchList: $('#branch-list'), sidebar: $('#sidebar-right'),
+        feedbackTag: $('#feedback-tag'), feedbackText: $('#feedback-text'),
+        
+        denizStats: $('#deniz-stats'), timerVal: $('#timer-val'), healthBar: $('#health-bar'),
+        
+        resultMsg: $('#result-msg'), resTitle: $('#res-title'), resDesc: $('#res-desc'), resIcon: $('#res-icon'),
+        gameOver: $('#game-over'),
+        toastWrap: $('#toast-wrap'), toast: $('#toast'), toastText: $('#toast-text')
+      };
+
+      let state = { mode: 'holo', currentId: Devices[0].id, timer: 12, health: 100, activeMission: null, score: 0 };
+      let ctx = els.canvas.getContext('2d');
+      let timerInt = null;
+      let animFrame = null;
+
+      // --- RENDER FUNCTIONS ---
+      function renderBranches(){
+        els.branchList.innerHTML = '';
+        Branches.forEach(b => {
+          const div = document.createElement('div');
+          div.className = 'branch-card';
+          div.innerHTML = `
+            <div class="branch-icon" style="color:${b.color}"><i class="fa-solid ${b.icon}"></i></div>
+            <div class="branch-title" style="color:${b.color}">${b.label}</div>
+            <div style="font-size:10px; color:#64748b;">${b.desc}</div>
+          `;
+          div.onclick = () => handleBranchSelect(b.key);
+          els.branchList.appendChild(div);
+        });
+      }
+
+      function renderDevices(){
+        els.deviceSel.innerHTML = '';
+        Devices.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.id;
+          opt.textContent = d.title;
+          els.deviceSel.appendChild(opt);
+        });
+        els.deviceSel.value = state.currentId;
+      }
+
+      // --- LOGIC ---
+      function setMode(mode){
+        state.mode = mode;
+        if(mode === 'holo'){
+          els.deviceWrap.style.display = 'flex';
+          els.denizStats.style.display = 'none';
+          els.holoOverlay.classList.remove('hidden');
+          els.missionOverlay.classList.add('hidden');
+          selectDevice(state.currentId);
+          setFeedback("ANALİZ MODU", "Cihazı seç, sağdan alt dalı eşleştir.", "cyan");
+        } else {
+          els.deviceWrap.style.display = 'none';
+          els.denizStats.style.display = 'flex';
+          els.holoOverlay.classList.add('hidden');
+          els.missionOverlay.classList.remove('hidden');
+          startDenizGame();
+        }
+      }
+
+      function selectDevice(id){
+        state.currentId = id;
+        const dev = Devices.find(d => d.id === id);
+        if(!dev) return;
+        
+        els.deviceSel.value = id;
+        els.hdrTitle.textContent = dev.title.toUpperCase();
+        els.holoText.textContent = dev.note;
+        
+        if(state.mode === 'holo') setFeedback("CİHAZ SEÇİLDİ", `${dev.title} inceleniyor. Hangi alt dal?`, "cyan");
+      }
+
+      function handleBranchSelect(key){
+        if(state.mode === 'holo'){
+          const dev = Devices.find(d => d.id === state.currentId);
+          if(dev.branch === key){
+            showToast("DOĞRU EŞLEŞTİRME!", "success");
+            setFeedback("DOĞRU", `${dev.title} → ${key} ilişkisi doğru.`, "green");
+          } else {
+            showToast("YANLIŞ EŞLEŞTİRME", "error");
+            setFeedback("HATALI", `Bu cihaz ${key} ile ilgili değil.`, "red");
+          }
+        } else {
+          // DENİZ MODU CEVAP KONTROLÜ
+          if(!state.activeMission) return;
+          if(state.activeMission.a === key){
+            // Doğru
+            clearInterval(timerInt);
+            showToast("ARIZA GİDERİLDİ", "success");
+            state.health = Math.min(100, state.health + 10);
+            updateHealthUI();
+            showResult(true);
+          } else {
+            // Yanlış
+            state.health -= 20;
+            updateHealthUI();
+            showToast("HATALI TEŞHİS!", "error");
+            if(state.health <= 0) gameOver();
+            else {
+              els.missionHint.classList.remove('hidden');
+              els.missionHint.textContent = "İPUCU: " + state.activeMission.hint;
+            }
+          }
+        }
+      }
+
+      function startDenizGame(){
+        state.health = 100;
+        state.score = 0;
+        updateHealthUI();
+        els.gameOver.classList.add('hidden');
+        els.resultMsg.classList.add('hidden');
+        nextMission();
+      }
+
+      function nextMission(){
+        els.resultMsg.classList.add('hidden');
+        const m = Missions[Math.floor(Math.random() * Missions.length)];
+        state.activeMission = m;
+        
+        // Görseli ayarla
+        state.currentId = m.vis;
+        
+        els.missionText.textContent = m.q;
+        els.missionHint.classList.add('hidden');
+        els.hdrTitle.textContent = "GÖREV AKTİF";
+        
+        setFeedback("GÖREV", "Sorunu analiz et ve sağdan alt dalı seç.", "orange");
+        
+        // Timer
+        state.timer = 12;
+        updateTimerUI();
+        clearInterval(timerInt);
+        timerInt = setInterval(() => {
+          state.timer--;
+          updateTimerUI();
+          if(state.timer <= 0){
+            clearInterval(timerInt);
+            state.health -= 15;
+            updateHealthUI();
+            if(state.health <= 0) gameOver();
+            else showResult(false); // Süre bitti, başarısız ama oyun bitmedi
+          }
+        }, 1000);
+      }
+
+      function showResult(success){
+        els.resultMsg.classList.remove('hidden');
+        if(success){
+          els.resIcon.className = "fa-solid fa-circle-check text-green res-icon";
+          els.resTitle.textContent = "BAŞARILI";
+          els.resDesc.textContent = "Sistem onarıldı, harika iş!";
+        } else {
+          els.resIcon.className = "fa-solid fa-triangle-exclamation text-orange res-icon";
+          els.resTitle.textContent = "SÜRE DOLDU";
+          els.resDesc.textContent = "Zamanında müdahale edilemedi.";
+        }
+      }
+
+      function gameOver(){
+        clearInterval(timerInt);
+        els.resultMsg.classList.add('hidden');
+        els.gameOver.classList.remove('hidden');
+      }
+
+      function updateHealthUI(){
+        els.healthBar.style.width = state.health + "%";
+        if(state.health > 50) els.healthBar.className = "h-full bg-green-500 w-full transition-all";
+        else if(state.health > 20) els.healthBar.className = "h-full bg-orange-500 w-full transition-all";
+        else els.healthBar.className = "h-full bg-red-600 w-full transition-all";
+      }
+      function updateTimerUI(){
+        els.timerVal.textContent = `00:${state.timer.toString().padStart(2,'0')}`;
+        els.missionTimerChip.textContent = `00:${state.timer.toString().padStart(2,'0')}`;
+      }
+
+      function showToast(msg, type){
+        els.toastText.textContent = msg;
+        els.toast.className = `toast ${type}`;
+        els.toastWrap.classList.remove('hidden');
+        setTimeout(() => els.toastWrap.classList.add('hidden'), 2000);
+      }
+
+      function setFeedback(tag, text, colorName){
+        els.feedbackTag.textContent = tag;
+        els.feedbackText.textContent = text;
+        els.feedbackTag.className = `fb-tag text-${colorName}`;
+      }
+
+      // --- CANVAS DRAWING ---
+      function draw(){
+        const w = els.canvas.offsetWidth;
+        const h = els.canvas.offsetHeight;
+        els.canvas.width = w; els.canvas.height = h;
+        
+        ctx.clearRect(0,0,w,h);
+        
+        // Grid
+        ctx.strokeStyle = "rgba(255,255,255,0.05)";
+        ctx.lineWidth = 1;
+        for(let i=0; i<w; i+=50){ ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,h); ctx.stroke(); }
+        for(let i=0; i<h; i+=50){ ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(w,i); ctx.stroke(); }
+        
+        const cx = w/2, cy = h/2;
+        const t = performance.now() * 0.002;
+        
+        // Basic Visualizations based on state.currentId
+        ctx.lineWidth = 3;
+        if(state.currentId === 'bridge'){
+          ctx.strokeStyle = '#f97316';
+          ctx.beginPath(); ctx.moveTo(cx-150, cy-50); ctx.quadraticCurveTo(cx, cy+100, cx+150, cy-50); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx-150, cy+50); ctx.lineTo(cx+150, cy+50); ctx.stroke();
+        } 
+        else if(state.currentId === 'fiber'){
+          ctx.strokeStyle = '#3b82f6';
+          ctx.beginPath(); ctx.moveTo(cx-150, cy); 
+          for(let i=0; i<300; i++){ ctx.lineTo(cx-150+i, cy + Math.sin(i*0.05 + t)*20); }
+          ctx.stroke();
+        }
+        else if(state.currentId === 'maglev'){
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(cx-60, cy-20 + Math.sin(t*2)*10, 120, 40);
+          ctx.strokeStyle = 'rgba(250,204,21,0.5)';
+          ctx.beginPath(); ctx.moveTo(cx-100, cy+40); ctx.lineTo(cx+100, cy+40); ctx.stroke();
+        }
+        else {
+          // Default circle pulse for others
+          ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+          ctx.beginPath(); ctx.arc(cx, cy, 50 + Math.sin(t)*10, 0, 6.28); ctx.stroke();
+          ctx.fillStyle = 'white'; ctx.font="14px monospace"; ctx.textAlign="center";
+          ctx.fillText(state.currentId.toUpperCase(), cx, cy+5);
+        }
+        
+        animFrame = requestAnimationFrame(draw);
+      }
+
+      // --- EVENTS ---
+      root.addEventListener('click', e => {
+        const btn = e.target.closest('[data-action]');
+        if(!btn) return;
+        const act = btn.dataset.action;
+        
+        if(act === 'closeIntro'){ els.intro.style.display = 'none'; setMode('holo'); draw(); }
+        if(act === 'openIntro'){ els.intro.style.display = 'flex'; }
+        if(act === 'introMode'){
+           const m = btn.dataset.mode;
+           els.segHolo.classList.toggle('active', m==='holo');
+           els.segDeniz.classList.toggle('active', m==='deniz');
+           els.cardHolo.classList.toggle('active', m==='holo');
+           els.cardDeniz.classList.toggle('active', m==='deniz');
+        }
+        if(act === 'start'){ els.intro.style.display = 'none'; setMode(els.segHolo.classList.contains('active') ? 'holo' : 'deniz'); draw(); }
+        if(act === 'deviceNext'){ 
+          let idx = Devices.findIndex(d=>d.id===state.currentId); 
+          selectDevice(Devices[(idx+1)%Devices.length].id); 
+        }
+        if(act === 'devicePrev'){ 
+          let idx = Devices.findIndex(d=>d.id===state.currentId); 
+          selectDevice(Devices[(idx-1+Devices.length)%Devices.length].id); 
+        }
+        if(act === 'toggleMode'){ setMode(state.mode==='holo'?'deniz':'holo'); }
+        if(act === 'nextMission' || act === 'retryMission'){ nextMission(); }
+        if(act === 'restartDeniz'){ startDenizGame(); }
+        if(act === 'toggleSidebarM'){ els.sidebar.style.display = els.sidebar.style.display==='flex'?'none':'flex'; }
+      });
+      
+      els.deviceSel.addEventListener('change', e => selectDevice(e.target.value));
+
+      // Init
+      renderBranches();
+      renderDevices();
+      draw(); // Start Loop
+    }
+    
+    // Auto Mount
+    function autoMount(){
+      document.querySelectorAll('[data-tmm-altdallar]').forEach(mount);
+    }
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoMount);
+    else autoMount();
+    
+    window.TMMAltDallar = { mount };
+  })();
+  </script>
+</body>
+</html>

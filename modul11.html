@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bölüm 3: MİLDEN (Kristal Netlik)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Rajdhani', sans-serif; background-color: #0f172a; color: #e2e8f0; overflow: hidden; }
+        .font-tech { font-family: 'Orbitron', sans-serif; }
+        
+        /* Slider */
+        .slider-container {
+            position: relative; width: 60px; height: 180px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        input[type=range].vertical {
+            width: 150px; height: 40px; 
+            transform: rotate(-90deg);
+            background: transparent;
+            cursor: pointer;
+            -webkit-appearance: none;
+            z-index: 10;
+        }
+        input[type=range].vertical::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 24px; width: 24px; border-radius: 50%;
+            background: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.8); margin-top: -10px;
+        }
+        input[type=range].vertical::-webkit-slider-runnable-track { width: 100%; height: 4px; background: transparent; }
+        
+        .tank-fill {
+            position: absolute; bottom: 10px; left: 15px; right: 15px; 
+            background: linear-gradient(to top, #1e40af, #3b82f6);
+            border-radius: 4px; transition: height 0.05s linear; pointer-events: none; border: 1px solid #64748b;
+        }
+
+        .modal-enter { animation: fade-in-up 0.5s ease-out forwards; }
+        @keyframes fade-in-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .bubble {
+            position: absolute; background: rgba(255,255,255,0.1); border-radius: 50%;
+            animation: rise linear infinite; pointer-events: none;
+        }
+        @keyframes rise {
+            0% { transform: translateY(0) scale(1); opacity: 0; }
+            100% { transform: translateY(-400px) scale(2); opacity: 0; }
+        }
+
+        .key-btn { border-bottom: 4px solid #1e293b; transition: all 0.05s; }
+        .key-btn.active { transform: translateY(4px); border-bottom-width: 0; background-color: #3b82f6; color: white; }
+
+        /* Kompakt Holo Panel */
+        #holo-overlay {
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen select-none relative">
+
+    <!-- INTRO POPUP -->
+    <div id="intro-modal" class="absolute inset-0 z-[80] bg-slate-950/95 backdrop-blur-md flex items-center justify-center">
+        <div class="max-w-4xl w-full mx-4 modal-enter bg-slate-900 border border-cyan-500/30 p-8 rounded-2xl shadow-[0_0_60px_rgba(6,182,212,0.2)]">
+            <div class="text-center mb-8">
+                <i class="fa-solid fa-anchor text-5xl text-cyan-400 mb-4 animate-bounce"></i>
+                <h1 class="font-tech text-5xl text-white tracking-widest mb-2">MİLDEN</h1>
+                <p class="text-cyan-500 font-mono">MİLLİ DENİZALTI SİMÜLATÖRÜ</p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-8 mb-8 text-left">
+                <div class="bg-slate-800 p-5 rounded-xl border-l-4 border-blue-500">
+                    <h3 class="font-bold text-blue-400 mb-2 font-tech">ARŞİMET PRENSİBİ</h3>
+                    <p class="text-sm text-slate-300 mb-2">
+                        Denizaltının hacmi sabit olduğu için <strong>Kaldırma Kuvveti (F<sub>k</sub>)</strong> değişmez.
+                        Batmak veya çıkmak için safra tanklarına su alıp <strong>Ağırlığını (G)</strong> değiştirirsin.
+                    </p>
+                    <ul class="text-xs text-slate-400 space-y-1 font-mono bg-black/20 p-2 rounded">
+                        <li>G > F<sub>k</sub> ➔ BATAR (Ağırlaşır)</li>
+                        <li>G < F<sub>k</sub> ➔ YÜZER (Hafifler)</li>
+                        <li>G = F<sub>k</sub> ➔ ASKIDA KALIR</li>
+                    </ul>
+                </div>
+                <div class="bg-slate-800 p-5 rounded-xl border-l-4 border-green-500">
+                    <h3 class="font-bold text-green-400 mb-2 font-tech">GÖREV</h3>
+                    <p class="text-sm text-slate-300">
+                        1. <strong class="text-yellow-400">3 Adet Kutuyu</strong> topla (Üzerine git).<br>
+                        2. "GÖREV TAMAM" yazısını görünce <strong class="text-cyan-400">Yüzeye Çık</strong> (h=0).<br>
+                        3. Mayınlara dikkat et!
+                    </p>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="w-full py-4 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold rounded-xl text-xl shadow-lg transition transform hover:scale-[1.01]">
+                DALIŞA BAŞLA
+            </button>
+        </div>
+    </div>
+
+    <!-- Üst Bar -->
+    <header class="h-16 bg-slate-900 border-b border-slate-700 flex items-center justify-between px-6 shrink-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-cyan-900/30 rounded flex items-center justify-center border border-cyan-500/50 text-cyan-400">
+                <i class="fa-solid fa-water"></i>
+            </div>
+            <div>
+                <h1 class="font-tech text-white text-lg">TYMM FİZİK <span class="text-xs text-cyan-500 ml-2">AKIŞKANLAR</span></h1>
+                <div class="text-[10px] text-slate-500">KALDIRMA KUVVETİ SİMÜLASYONU</div>
+            </div>
+        </div>
+        
+        <div class="flex gap-2">
+            <button onclick="setMode('holo')" id="btn-holo" class="px-4 py-2 rounded bg-slate-800 border border-slate-700 text-slate-400 transition hover:text-white text-xs font-bold">HOLO-G</button>
+            <button onclick="setMode('deniz')" id="btn-deniz" class="px-4 py-2 rounded bg-slate-800 border border-cyan-500 text-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.3)] text-xs font-bold">DENİZ</button>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- CANVAS -->
+        <main class="flex-1 relative bg-slate-900 flex items-center justify-center overflow-hidden" id="canvas-container">
+            <div class="absolute inset-0 bg-gradient-to-b from-cyan-900/30 to-slate-950 z-0"></div>
+            <div id="bubble-layer" class="absolute inset-0 z-0 pointer-events-none"></div>
+            
+            <canvas id="simCanvas" class="relative z-10 w-full h-full cursor-crosshair"></canvas>
+
+            <!-- HOLO ANALİZ (KOMPAKT) -->
+            <div id="holo-overlay" class="absolute top-4 right-4 w-64 p-4 rounded-lg z-20 hidden pointer-events-none">
+                <div class="flex items-center justify-between border-b border-blue-500/30 pb-1 mb-3">
+                    <span class="text-xs font-bold text-blue-400">KUVVET VEKTÖRLERİ</span>
+                    <i class="fa-solid fa-chart-bar text-blue-500"></i>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                            <span>KALDIRMA (F<sub>k</sub>)</span>
+                            <span class="text-green-400">SABİT</span>
+                        </div>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full"><div class="h-full bg-green-500 w-1/2"></div></div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                            <span>AĞIRLIK (G)</span>
+                            <span class="text-red-400" id="val-g-holo">DEĞİŞKEN</span>
+                        </div>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full"><div id="bar-g-holo" class="h-full bg-red-500 transition-all duration-100" style="width: 50%"></div></div>
+                    </div>
+                    <div class="text-center mt-2 text-[10px] font-bold text-white bg-blue-900/40 rounded py-1 border border-blue-500/20" id="holo-status">DENGEDE</div>
+                </div>
+            </div>
+
+            <!-- GÖREV MESAJI (Oyun İçi) -->
+            <div id="mission-alert" class="absolute top-20 left-1/2 -translate-x-1/2 bg-green-900/90 border border-green-500 px-6 py-2 rounded-full hidden animate-bounce z-40 pointer-events-none shadow-lg">
+                <span class="text-white font-bold font-tech text-lg"><i class="fa-solid fa-check mr-2"></i>GÖREV TAMAMLANDI! YÜZEYE ÇIK!</span>
+            </div>
+
+            <!-- Bildirimler -->
+            <div id="game-msg" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center hidden z-50">
+                <div class="bg-black/95 border-2 border-slate-500 p-8 rounded-2xl shadow-2xl min-w-[320px]">
+                    <i id="msg-icon" class="fa-solid fa-circle-info text-6xl mb-4 text-white"></i>
+                    <h2 id="msg-title" class="text-3xl font-tech text-white mb-2">MESAJ</h2>
+                    <p id="msg-desc" class="text-slate-300 mb-6 text-sm leading-relaxed">Detay.</p>
+                    <button onclick="resetSim()" class="px-8 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded font-bold w-full transition">YENİDEN BAŞLAT</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- PANEL -->
+        <aside class="w-72 bg-slate-900 border-l border-slate-800 flex flex-col z-20 shadow-xl relative shrink-0">
+            <div class="p-6 flex-1 overflow-y-auto flex flex-col items-center">
+                
+                <!-- GÖSTERGELER -->
+                <div class="grid grid-cols-2 gap-3 w-full mb-4">
+                    <div class="bg-slate-800 p-3 rounded-lg border border-slate-700 text-center">
+                        <div class="text-[9px] text-slate-400 font-bold">DERİNLİK</div>
+                        <div class="text-xl font-mono text-cyan-400"><span id="val-depth">0</span> m</div>
+                    </div>
+                    <div class="bg-slate-800 p-3 rounded-lg border border-slate-700 text-center">
+                        <div class="text-[9px] text-slate-400 font-bold">YATAY HIZ</div>
+                        <div class="text-xl font-mono text-white"><span id="val-hspeed">0.0</span> kn</div>
+                    </div>
+                </div>
+
+                <!-- TUŞ TAKIMI (GÖRSEL) -->
+                <div class="bg-slate-800/50 p-4 rounded-xl border border-slate-700 w-full mb-4">
+                    <p class="text-[10px] text-center text-slate-400 mb-2 font-bold">MANUEL KONTROL</p>
+                    <div class="flex flex-col items-center gap-2">
+                        <div class="key-btn w-10 h-10 bg-slate-700 rounded text-white flex items-center justify-center" id="key-up"><i class="fa-solid fa-caret-up"></i></div>
+                        <div class="flex gap-2">
+                            <div class="key-btn w-10 h-10 bg-slate-700 rounded text-white flex items-center justify-center" id="key-left"><i class="fa-solid fa-caret-left"></i></div>
+                            <div class="key-btn w-10 h-10 bg-slate-700 rounded text-white flex items-center justify-center" id="key-down"><i class="fa-solid fa-caret-down"></i></div>
+                            <div class="key-btn w-10 h-10 bg-slate-700 rounded text-white flex items-center justify-center" id="key-right"><i class="fa-solid fa-caret-right"></i></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SAFRA TANKI -->
+                <div class="bg-slate-900 p-4 rounded border border-slate-800 w-full mb-6 relative">
+                    <div class="text-[10px] text-slate-400 font-bold mb-2 text-center">SAFRA TANKI</div>
+                    <div class="slider-container mx-auto bg-slate-800 rounded-lg border border-slate-600">
+                        <div id="tank-fill" class="tank-fill" style="height: 50%"></div>
+                        <input type="range" id="ballast-slider" min="0" max="100" value="50" class="vertical">
+                    </div>
+                    <div class="text-center mt-2">
+                        <span class="text-2xl font-mono text-white"><span id="val-ballast">50</span>%</span>
+                    </div>
+                    <div id="buoyancy-status" class="text-[9px] font-bold text-center mt-1 text-green-400">DENGEDE</div>
+                </div>
+
+                <!-- GÖREV DURUMU -->
+                <div class="bg-slate-800/50 p-3 rounded-lg border border-slate-700 w-full">
+                    <div class="text-[10px] text-slate-400 mb-2 font-bold flex justify-between">
+                        <span>TOPLANAN KUTULAR</span>
+                        <span id="score-text">0/3</span>
+                    </div>
+                    <div class="flex gap-2 justify-center" id="inventory-slots">
+                        <div class="w-8 h-8 rounded bg-slate-700 border border-slate-600 flex items-center justify-center text-slate-500 text-xs"><i class="fa-solid fa-box"></i></div>
+                        <div class="w-8 h-8 rounded bg-slate-700 border border-slate-600 flex items-center justify-center text-slate-500 text-xs"><i class="fa-solid fa-box"></i></div>
+                        <div class="w-8 h-8 rounded bg-slate-700 border border-slate-600 flex items-center justify-center text-slate-500 text-xs"><i class="fa-solid fa-box"></i></div>
+                    </div>
+                </div>
+
+                <div class="mt-auto w-full text-center">
+                    <button onclick="resetSim()" class="text-xs text-slate-500 hover:text-white transition flex items-center justify-center gap-1 w-full py-2 border border-slate-700 rounded hover:bg-slate-800">
+                        <i class="fa-solid fa-rotate-right"></i> SİSTEMİ SIFIRLA
+                    </button>
+                </div>
+
+            </div>
+        </aside>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('simCanvas');
+            const ctx = canvas.getContext('2d');
+            const container = document.getElementById('canvas-container');
+            
+            // --- STATE ---
+            let state = {
+                mode: 'deniz',
+                w: 800, h: 600,
+                
+                // Fizik
+                x: 400, y: 100,
+                vx: 0, vy: 0,
+                ballast: 50,
+                facing: 1,
+                
+                // Sabitler
+                gravity: 0.1,
+                buoyancyForce: 0.25, 
+                drag: 0.96,
+                propPower: 0.3,
+                ballastRate: 1.5, // HIZLANDIRILDI
+                
+                // Oyun
+                playing: false,
+                items: [],
+                mines: [],
+                collected: 0,
+                crashed: false
+            };
+
+            const keys = { Up: false, Down: false, Left: false, Right: false };
+
+            const ui = {
+                valBal: document.getElementById('val-ballast'),
+                tankFill: document.getElementById('tank-fill'),
+                buoyStat: document.getElementById('buoyancy-status'),
+                valDep: document.getElementById('val-depth'),
+                valHSpd: document.getElementById('val-hspeed'),
+                slots: document.getElementById('inventory-slots').children,
+                score: document.getElementById('score-text'),
+                kUp: document.getElementById('key-up'),
+                kDown: document.getElementById('key-down'),
+                kLeft: document.getElementById('key-left'),
+                kRight: document.getElementById('key-right'),
+                slider: document.getElementById('ballast-slider'),
+                
+                holo: document.getElementById('holo-overlay'),
+                valG: document.getElementById('val-g-holo'),
+                barG: document.getElementById('bar-g-holo'),
+                holoStat: document.getElementById('holo-status'),
+                
+                msg: document.getElementById('game-msg'),
+                msgTitle: document.getElementById('msg-title'),
+                msgDesc: document.getElementById('msg-desc'),
+                msgIcon: document.getElementById('msg-icon'),
+                modal: document.getElementById('intro-modal'),
+                missionAlert: document.getElementById('mission-alert')
+            };
+
+            // --- INPUT & INIT ---
+            ui.slider.addEventListener('input', (e) => {
+                state.ballast = parseInt(e.target.value);
+                updateUIState();
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if(e.key === 'ArrowUp') { keys.Up = true; ui.kUp.classList.add('active'); }
+                if(e.key === 'ArrowDown') { keys.Down = true; ui.kDown.classList.add('active'); }
+                if(e.key === 'ArrowLeft') { keys.Left = true; ui.kLeft.classList.add('active'); }
+                if(e.key === 'ArrowRight') { keys.Right = true; ui.kRight.classList.add('active'); }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if(e.key === 'ArrowUp') { keys.Up = false; ui.kUp.classList.remove('active'); }
+                if(e.key === 'ArrowDown') { keys.Down = false; ui.kDown.classList.remove('active'); }
+                if(e.key === 'ArrowLeft') { keys.Left = false; ui.kLeft.classList.remove('active'); }
+                if(e.key === 'ArrowRight') { keys.Right = false; ui.kRight.classList.remove('active'); }
+            });
+
+            window.startGame = function() {
+                ui.modal.classList.add('hidden');
+                resize();
+                createBubbles();
+                resetSim();
+                state.playing = true;
+                loop();
+            };
+
+            window.setMode = function(m) {
+                state.mode = m;
+                document.getElementById('btn-holo').classList.toggle('border-blue-500', m==='holo');
+                document.getElementById('btn-deniz').classList.toggle('border-cyan-500', m==='deniz');
+                if(m==='holo') ui.holo.classList.remove('hidden'); else ui.holo.classList.add('hidden');
+            };
+
+            window.resetSim = function() {
+                state.x = state.w/2; state.y = 100;
+                state.vx = 0; state.vy = 0;
+                state.ballast = 50; state.crashed = false; state.collected = 0;
+                ui.slider.value = 50;
+                ui.msg.classList.add('hidden');
+                ui.missionAlert.classList.add('hidden');
+                for(let s of ui.slots) {
+                    s.className="w-8 h-8 rounded bg-slate-700 border border-slate-600 flex items-center justify-center text-slate-500 text-xs";
+                    s.innerHTML='<i class="fa-solid fa-box"></i>';
+                }
+                updateUIState();
+                spawnObjects();
+                state.playing = true;
+            };
+
+            function resize() {
+                state.w = container.clientWidth;
+                state.h = container.clientHeight;
+                canvas.width = state.w;
+                canvas.height = state.h;
+            }
+            window.addEventListener('resize', resize);
+
+            function createBubbles() {
+                const l = document.getElementById('bubble-layer');
+                l.innerHTML='';
+                for(let i=0;i<40;i++){
+                    const b=document.createElement('div'); b.className='bubble';
+                    const s=Math.random()*6+2; b.style.width=s+'px'; b.style.height=s+'px';
+                    b.style.left=Math.random()*100+'%'; 
+                    b.style.animationDuration=(Math.random()*5+5)+'s';
+                    l.appendChild(b);
+                }
+            }
+
+            function spawnObjects() {
+                state.items = [];
+                for(let i=0; i<3; i++) {
+                    state.items.push({
+                        x: 100 + Math.random()*(state.w-200),
+                        y: 300 + Math.random()*(state.h-400),
+                        active: true
+                    });
+                }
+                state.mines = [];
+                for(let i=0; i<5; i++) {
+                    state.mines.push({
+                        x: Math.random()*(state.w-100),
+                        y: 200 + Math.random()*(state.h-300),
+                        vx: (Math.random()-0.5)*2,
+                        vy: (Math.random()-0.5)*0.5
+                    });
+                }
+            }
+
+            function updateUIState() {
+                ui.valBal.innerText = Math.round(state.ballast);
+                ui.tankFill.style.height = state.ballast + "%";
+                ui.slider.value = state.ballast; 
+
+                if(Math.abs(state.ballast - 50) < 2) {
+                    ui.buoyStat.innerText = "DENGEDE"; ui.buoyStat.className = "text-[9px] font-bold text-green-400 mt-1";
+                } else if(state.ballast > 50) {
+                    ui.buoyStat.innerText = "BATIYOR"; ui.buoyStat.className = "text-[9px] font-bold text-red-400 mt-1";
+                } else {
+                    ui.buoyStat.innerText = "ÇIKIYOR"; ui.buoyStat.className = "text-[9px] font-bold text-blue-400 mt-1";
+                }
+            }
+
+            // --- 3. FİZİK & LOGIC ---
+            function update() {
+                if(!state.playing || state.crashed) return;
+
+                // --- HIZLI KONTROLLER ---
+                if(keys.Up && state.ballast > 0) state.ballast = Math.max(0, state.ballast - state.ballastRate);
+                if(keys.Down && state.ballast < 100) state.ballast = Math.min(100, state.ballast + state.ballastRate);
+                updateUIState();
+
+                if(keys.Left) { state.vx -= state.propPower; state.facing = -1; }
+                if(keys.Right) { state.vx += state.propPower; state.facing = 1; }
+
+                // --- FİZİK ---
+                const weightAccel = 0.2 + (state.ballast/100)*0.1;
+                const netAccelY = weightAccel - state.buoyancyForce;
+                
+                state.vy += netAccelY;
+                state.vx *= state.drag;
+                state.vy *= state.drag;
+
+                state.x += state.vx;
+                state.y += state.vy;
+
+                // Sınırlar
+                if(state.x < 40) { state.x=40; state.vx=0; }
+                if(state.x > state.w-40) { state.x=state.w-40; state.vx=0; }
+                
+                // YÜZEY KONTROLÜ
+                if(state.y < 40) { 
+                    state.y = 40; state.vy = 0;
+                    // Eğer tüm kutular toplandıysa BİTİR
+                    if(state.collected === 3) {
+                        endGame(true, "MÜKEMMEL OPERASYON!", "MİLDEN ve mürettebat güvenle döndü.");
+                    }
+                }
+                
+                if(state.y > state.h-40) {
+                    state.y = state.h-40;
+                    if(state.vy > 3) endGame(false, "KRİTİK HASAR!", "Zemine sert çarptın.");
+                    state.vy = 0;
+                }
+
+                // Çarpışmalar
+                const cx = state.x; const cy = state.y;
+                // Items
+                state.items.forEach((item, idx) => {
+                    if(!item.active) return;
+                    const d = Math.hypot(cx-item.x, cy-item.y);
+                    // Toplamak için yavaşça üstüne gelmeli
+                    if(d < 50 && Math.abs(state.vx)+Math.abs(state.vy) < 3) {
+                        item.active = false;
+                        state.collected++;
+                        ui.score.innerText = state.collected + "/3";
+                        ui.slots[idx].classList.add('bg-green-600', 'text-white', 'border-green-400');
+                        ui.slots[idx].classList.remove('text-slate-500');
+                        
+                        // 3 Kutu tamamlandı uyarısı
+                        if(state.collected === 3) ui.missionAlert.classList.remove('hidden');
+                    }
+                });
+                
+                // Mines
+                state.mines.forEach(m => {
+                    m.x += m.vx; m.y += m.vy;
+                    if(m.x < 20 || m.x > state.w-20) m.vx *= -1;
+                    if(m.y < 100 || m.y > state.h-100) m.vy *= -1;
+                    if(Math.hypot(cx-m.x, cy-m.y) < 40) endGame(false, "GÖVDE DELİNDİ!", "Mayına çarptın.");
+                });
+
+                // UI
+                ui.valDep.innerText = Math.round((state.y - 40) / 5);
+                ui.valHSpd.innerText = Math.abs(state.vx*5).toFixed(1);
+
+                // Holo UI Update
+                if(state.mode === 'holo') {
+                    const totalG = 5000 + (state.ballast-50)*100; 
+                    // Bar max: 10000N
+                    ui.barG.style.width = Math.min(100, (totalG/10000)*100) + "%";
+                    
+                    if(Math.abs(state.ballast-50)<2) ui.holoStat.innerText="DENGEDE";
+                    else if(state.ballast>50) ui.holoStat.innerText="BATIYOR";
+                    else ui.holoStat.innerText="YÜZÜYOR";
+                }
+            }
+
+            function endGame(success, t, d) {
+                state.playing = false; state.crashed = !success;
+                ui.msgTitle.innerText = t; ui.msgDesc.innerText = d;
+                ui.msgTitle.className = success ? "text-3xl font-tech text-green-400 mb-2" : "text-3xl font-tech text-red-500 mb-2";
+                ui.msgIcon.className = success ? "fa-solid fa-check-circle text-5xl text-green-400 mb-4" : "fa-solid fa-triangle-exclamation text-5xl text-red-500 mb-4";
+                ui.msg.classList.remove('hidden');
+                ui.missionAlert.classList.add('hidden');
+            }
+
+            // --- 4. DRAW ---
+            function draw() {
+                ctx.clearRect(0,0,state.w,state.h);
+                const cx = state.x; const cy = state.y;
+
+                // Zemin
+                ctx.fillStyle = '#020617'; ctx.fillRect(0,state.h-40,state.w,40);
+                
+                // Items
+                state.items.forEach(i => {
+                    if(!i.active) return;
+                    ctx.save(); ctx.translate(i.x, i.y);
+                    ctx.shadowColor='#facc15'; ctx.shadowBlur=15; ctx.fillStyle='#1e293b';
+                    ctx.fillRect(-10,-10,20,20);
+                    ctx.strokeStyle='#facc15'; ctx.lineWidth=2; ctx.strokeRect(-10,-10,20,20);
+                    ctx.restore();
+                });
+
+                // Mines
+                state.mines.forEach(m => {
+                    ctx.save(); ctx.translate(m.x, m.y);
+                    ctx.fillStyle='#1e293b'; ctx.beginPath(); ctx.arc(0,0,12,0,Math.PI*2); ctx.fill();
+                    ctx.strokeStyle='#ef4444'; ctx.lineWidth=2; ctx.stroke();
+                    for(let k=0;k<8;k++){ ctx.rotate(Math.PI/4); ctx.beginPath(); ctx.moveTo(12,0); ctx.lineTo(18,0); ctx.stroke(); }
+                    ctx.restore();
+                });
+
+                // MİLDEN
+                drawSub(cx, cy, state.facing);
+
+                // Vektörler (Sadece HOLO)
+                if(state.mode === 'holo') {
+                    const lenG = 40 + (state.ballast/100)*40;
+                    drawArrow(ctx, cx-40,cy,cx-40,cy-50,'#22c55e','Fk');
+                    drawArrow(ctx, cx+40,cy,cx+40,cy+lenG,'#ef4444','G');
+                }
+            }
+
+            function drawSub(x, y, dir) {
+                ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+                ctx.shadowColor='#0ea5e9'; ctx.shadowBlur=15;
+                // Pervane
+                if(Math.abs(state.vx) > 0.1) {
+                    const p = (Date.now()%200)/10; ctx.fillStyle='#64748b';
+                    ctx.fillRect(-52,-5,5,10); ctx.beginPath(); ctx.moveTo(-55,0); ctx.lineTo(-65,Math.sin(p)*8); ctx.lineTo(-65,-Math.sin(p)*8); ctx.fill();
+                }
+                // Gövde
+                ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.ellipse(0,0,50,20,0,0,Math.PI*2); ctx.fill();
+                ctx.strokeStyle='#475569'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(15,0,18,0,Math.PI*2); ctx.stroke();
+                // Kule
+                ctx.fillStyle='#1e293b'; ctx.beginPath(); ctx.moveTo(-10,-15); ctx.lineTo(15,-15); ctx.lineTo(10,-35); ctx.lineTo(-5,-35); ctx.fill();
+                ctx.strokeStyle='#94a3b8'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(5,-35); ctx.lineTo(5,-45); ctx.lineTo(12,-45); ctx.stroke();
+                // Şerit
+                ctx.fillStyle='#eab308'; ctx.fillRect(-10,0,30,2);
+                // Yazı
+                ctx.scale(dir, 1); ctx.fillStyle='#fff'; ctx.font='bold 10px sans-serif'; ctx.textAlign='center'; ctx.fillText("MİLDEN", 0, 5);
+                ctx.restore();
+            }
+
+            function drawArrow(ctx,x1,y1,x2,y2,c,l) {
+                const a=Math.atan2(y2-y1,x2-x1); ctx.strokeStyle=c; ctx.lineWidth=2;
+                ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+                ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x2,y2);
+                ctx.lineTo(x2-8*Math.cos(a-Math.PI/6),y2-8*Math.sin(a-Math.PI/6));
+                ctx.lineTo(x2-8*Math.cos(a+Math.PI/6),y2-8*Math.sin(a+Math.PI/6)); ctx.fill();
+                ctx.fillStyle='white'; ctx.font='9px sans-serif'; ctx.fillText(l,x1-10,(y1+y2)/2);
+            }
+
+            function loop() {
+                update(0.016);
+                draw();
+                requestAnimationFrame(loop);
+            }
+
+            setMode('deniz');
+            spawnObjects();
+            resize();
+        });
+    </script>
+</body>
+</html>

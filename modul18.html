@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TYMM Fizik - Vektör Analiz Sistemi</title>
+
+  <!-- Tailwind config MUST be defined before loading the CDN script -->
+  <script>
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            tech: ['Orbitron', 'sans-serif'],
+            mono: ['Share Tech Mono', 'monospace'],
+            body: ['Rajdhani', 'sans-serif'],
+          },
+          colors: {
+            cyber: {
+              bg: '#050505',
+              panel: '#0f172a',
+              cyan: '#00f3ff',
+              blue: '#3b82f6',
+              red: '#ff2a2a',
+              purple: '#d946ef',
+              orange: '#f97316',
+              emerald: '#22c55e',
+              slate: '#94a3b8',
+            },
+            '050505': '#050505'
+          },
+          boxShadow: {
+            neonCyan: '0 0 24px rgba(0,243,255,0.25)',
+            neonBlue: '0 0 24px rgba(59,130,246,0.25)',
+            neonOrange: '0 0 26px rgba(249,115,22,0.25)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <script src="https://cdn.tailwindcss.com?plugins=line-clamp"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background: #050505;
+      color: #e2e8f0;
+      font-family: Rajdhani, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    .font-tech { font-family: Orbitron, sans-serif; }
+    .font-mono { font-family: "Share Tech Mono", monospace; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(15,23,42,.65); }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.55); }
+
+    /* Panels */
+    .glass-panel{
+      background: linear-gradient(145deg, rgba(15,23,42,.92), rgba(2,6,23,.78));
+      backdrop-filter: blur(10px);
+      border-right: 1px solid rgba(59,130,246,0.25);
+      box-shadow: 0 18px 60px rgba(0,0,0,.55);
+    }
+    .glass-top{
+      background: linear-gradient(145deg, rgba(15,23,42,.80), rgba(0,0,0,.55));
+      backdrop-filter: blur(10px);
+    }
+
+    /* Segmented control */
+    .seg{
+      display:flex; gap:8px; padding:6px;
+      border:1px solid rgba(71,85,105,.65);
+      border-radius:999px;
+      background: rgba(2,6,23,.35);
+    }
+    .seg button{
+      flex:1; padding:10px 12px;
+      border-radius:999px;
+      font-weight:800; font-size:11px;
+      letter-spacing:.10em;
+      text-transform:uppercase;
+      transition:.15s ease;
+      color: rgba(226,232,240,.82);
+    }
+    .seg button:hover{ background: rgba(148,163,184,.10); }
+    .seg button.active{
+      background: linear-gradient(90deg, rgba(59,130,246,.95), rgba(0,243,255,.75));
+      color:white;
+      box-shadow: 0 10px 25px rgba(59,130,246,.15);
+    }
+
+    /* HUD overlays (referans dili) */
+    .hud-card{
+      backdrop-filter: blur(10px);
+      border-radius: 14px;
+      max-width: min(420px, 92vw);
+      box-shadow: 0 12px 30px rgba(0,0,0,.35);
+    }
+    .hud-card .hud-btn{
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+    }
+    .hud-card .hud-btn:hover{
+      background: rgba(255,255,255,.10);
+    }
+
+    /* Scanline + Noise */
+    .scanline{
+      width:100%; height:2px;
+      background: rgba(0,243,255,.10);
+      position:absolute; top:0; left:0;
+      animation: scan 3s linear infinite;
+      pointer-events:none;
+    }
+    @keyframes scan { 0%{ top:0 } 100%{ top:100% } }
+
+    .noise::before{
+      content:"";
+      position:absolute; inset:0;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E");
+      opacity:.12;
+      pointer-events:none;
+      mix-blend-mode: overlay;
+    }
+
+    /* Flex min-height fixes */
+    main, #sim-container { min-height: 0; }
+    #sim-container { min-height: 320px; }
+
+    canvas { cursor: crosshair; }
+  </style>
+</head>
+
+<body class="flex flex-col h-screen select-none">
+
+  <!-- INTRO MODAL -->
+  <div id="intro-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+    <div class="relative w-full max-w-5xl border border-cyber-cyan/60 bg-slate-900/80 shadow-[0_0_60px_rgba(0,243,255,0.18)] overflow-hidden rounded-2xl">
+      <div class="h-1 bg-gradient-to-r from-cyber-blue via-cyber-cyan to-cyber-orange"></div>
+      <div class="absolute inset-0 noise"></div>
+
+      <div class="relative p-7 md:p-10">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-8">
+          <div class="md:flex-1">
+            <div class="text-center md:text-left">
+              <div class="flex items-center justify-center md:justify-start gap-3">
+                <div class="w-12 h-12 rounded-xl bg-cyber-cyan/10 border border-cyber-cyan/30 flex items-center justify-center shadow-neonCyan">
+                  <i class="fa-solid fa-vector-square text-2xl text-cyber-cyan"></i>
+                </div>
+                <div>
+                  <h1 class="font-tech text-3xl md:text-4xl text-white tracking-widest mb-1">VEKTÖR OPERASYON SİSTEMİ</h1>
+                  <p class="font-mono text-cyber-blue text-xs tracking-[0.35em]">TOPLAMA • BİLEŞEN • BİLEŞKE</p>
+                </div>
+              </div>
+
+              <p class="mt-5 text-slate-300/90 leading-relaxed max-w-2xl">
+                HOLO-G modunda vektörleri sürükleyip bileşkeyi incele.
+                DENİZ modunda rüzgâr + motor ile rota oluştur ve hedef(ler)e ulaş.
+              </p>
+
+              <div class="mt-6 grid md:grid-cols-2 gap-4 text-sm">
+                <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+                  <h3 class="text-cyber-cyan font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-microscope"></i> HOLO-G (ANALİZ)
+                  </h3>
+                  <ul class="mt-3 space-y-2 text-slate-300/90">
+                    <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>V<sub class="text-[10px] align-sub">1</sub> ve V<sub class="text-[10px] align-sub">2</sub> vektörlerini sürükle.</span></li>
+                    <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>Uç uca / paralelkenar yöntemlerini karşılaştır.</span></li>
+                    <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>R bileşenlerini ve büyüklüğünü izle.</span></li>
+                  </ul>
+                </div>
+
+                <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+                  <h3 class="text-cyber-orange font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-stopwatch"></i> DENİZ (GÖREV)
+                  </h3>
+                  <ul class="mt-3 space-y-2 text-slate-300/90">
+                    <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Süre bitmeden hedefe ulaş.</span></li>
+                    <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Motor vektörü sınırlı büyüklükte (|MOTOR| ≤ limit).</span></li>
+                    <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Seviye 2+ ara hedef (checkpoint) içerir.</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:w-[360px]">
+            <div class="text-xs text-slate-400 font-bold tracking-widest mb-3">BAŞLANGIÇ MODU</div>
+            <div class="seg" aria-label="Mod seçimi (intro)">
+              <button class="active" id="seg-holo" type="button" onclick="setMode('holo')">
+                <i class="fa-solid fa-robot mr-2"></i> HOLO-G
+              </button>
+              <button id="seg-deniz" type="button" onclick="setMode('deniz')">
+                <i class="fa-solid fa-user-astronaut mr-2"></i> DENİZ
+              </button>
+            </div>
+
+            <div class="mt-4 p-4 rounded-xl border border-white/10 bg-black/30">
+              <div class="flex items-center justify-between gap-3">
+                <div class="text-[10px] font-mono text-slate-400 tracking-widest">HIZLI İPUCU</div>
+                <span class="text-[10px] font-mono text-slate-300" id="intro-tip-title">HOLO-G</span>
+              </div>
+              <p class="mt-2 text-sm text-slate-200/90 leading-relaxed" id="intro-tip-body">
+                Vektör uçlarını sürükle. Yöntemi değiştirerek bileşkenin oluşumunu gözlemle.
+              </p>
+            </div>
+
+            <button onclick="startGame()"
+              class="mt-5 w-full py-4 bg-gradient-to-r from-cyber-blue to-cyber-cyan hover:from-blue-600 hover:to-cyber-cyan text-white font-extrabold font-tech text-lg rounded-xl transition shadow-lg tracking-widest">
+              SİSTEMİ BAŞLAT
+            </button>
+            <p class="mt-3 text-[11px] text-slate-500 leading-relaxed">
+              Not: Modu içeriden istediğin an değiştirebilirsin.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="glass-top border-b border-white/10 p-5 md:p-6 flex items-center justify-between gap-4 z-40 shrink-0">
+    <div class="flex items-center gap-4">
+      <div class="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition flex items-center justify-center">
+        <i class="fa-solid fa-vector-square text-cyber-cyan"></i>
+      </div>
+      <div>
+        <h1 class="font-tech text-white tracking-widest text-sm" id="header-title">HOLO-G VEKTÖR LAB</h1>
+        <div class="flex gap-2 text-[10px] font-mono tracking-widest text-slate-400">
+          <span class="text-cyber-blue">V<sub class="text-[9px] align-sub">1</sub> (A)</span> +
+          <span class="text-cyber-orange">V<sub class="text-[9px] align-sub">2</sub> (B)</span> =
+          <span class="text-cyber-emerald">R (BİLEŞKE)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="seg" aria-label="Mod seçimi (header)">
+      <button onclick="setMode('holo')" id="btn-holo" class="active" type="button">
+        <i class="fa-solid fa-robot mr-2"></i> HOLO-G
+      </button>
+      <button onclick="setMode('deniz')" id="btn-deniz" type="button">
+        <i class="fa-solid fa-user-astronaut mr-2"></i> DENİZ
+      </button>
+    </div>
+  </header>
+
+  <!-- APP -->
+  <div class="flex flex-1 overflow-hidden">
+    <!-- LEFT PANEL -->
+    <aside class="w-72 glass-panel flex flex-col z-20 shrink-0 border-r border-white/10 overflow-y-auto">
+      <div class="h-16 flex items-center px-6 border-b border-white/10 bg-black/20">
+        <i class="fa-solid fa-sliders text-cyber-cyan mr-3"></i>
+        <div>
+          <div class="font-tech text-sm text-white tracking-wider">KONTROLLER</div>
+          <div class="text-[10px] text-slate-400 font-mono tracking-widest">VEKTÖR PARAMETRELERİ</div>
+        </div>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <!-- HOLO CONTROLS -->
+        <div id="controls-holo" class="space-y-4">
+          <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-3">Görselleştirme yöntemi</p>
+            <div class="space-y-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="method" value="tail" checked onchange="updateSim()" class="accent-cyber-cyan">
+                <span class="text-xs text-white">Uç uca ekleme</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="method" value="para" onchange="updateSim()" class="accent-cyber-cyan">
+                <span class="text-xs text-white">Paralelkenar yöntemi</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-3">Görünüm ayarları</p>
+            <label class="flex items-center gap-2 cursor-pointer mb-2">
+              <input type="checkbox" id="show-grid" checked onchange="updateSim()" class="accent-cyber-cyan">
+              <span class="text-xs text-white">Kareli düzlem (Grid)</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="show-components" onchange="updateSim()" class="accent-cyber-cyan">
+              <span class="text-xs text-white">Bileşenleri göster (R<sub class="text-[10px] align-sub">x</sub>, R<sub class="text-[10px] align-sub">y</sub>)</span>
+            </label>
+          </div>
+
+          <div class="bg-black/40 p-4 rounded-xl font-mono text-xs border border-white/10">
+            <p class="text-cyber-cyan mb-2 border-b border-white/10 pb-2 tracking-widest">BİLEŞKE (R)</p>
+            <div class="flex justify-between text-slate-400"><span>R<sub class="text-[10px] align-sub">x</sub>:</span> <span id="val-rx" class="text-white">0</span></div>
+            <div class="flex justify-between text-slate-400"><span>R<sub class="text-[10px] align-sub">y</sub>:</span> <span id="val-ry" class="text-white">0</span></div>
+            <div class="flex justify-between text-slate-400"><span>|R|:</span> <span id="val-rmag" class="text-cyber-emerald">0</span> br</div>
+          </div>
+        </div>
+
+        <!-- DENIZ CONTROLS -->
+        <div id="controls-deniz" class="hidden space-y-4">
+          <div class="p-4 border border-cyber-orange/45 bg-black/35 rounded-xl text-center">
+            <h3 class="text-cyber-orange font-bold text-sm mb-1 tracking-widest">GÖREV</h3>
+            <p id="deniz-mission-text" class="text-[11px] text-slate-300/90 italic">
+              Hedefe ulaşmak için motor vektörünü ayarla.
+            </p>
+          </div>
+
+          <div class="text-center p-4 border border-white/10 bg-black/30 rounded-xl">
+            <div class="flex items-center justify-between">
+              <p class="text-[10px] uppercase text-slate-400 font-bold tracking-widest">Hedef uzaklığı</p>
+              <span class="text-[10px] font-mono text-slate-400 tracking-widest">tol: <span id="deniz-tol">0.0</span></span>
+            </div>
+            <p id="target-dist" class="text-2xl font-mono text-white mt-1">0 br</p>
+          </div>
+
+          <!-- BUTTON: daha net -->
+          <button onclick="checkMission()"
+            class="w-full py-3 text-white font-extrabold rounded-xl transition
+                   bg-gradient-to-r from-cyber-orange to-cyber-cyan
+                   border border-white/10 hover:border-cyber-cyan/50
+                   shadow-[0_10px_30px_rgba(0,0,0,.35)] hover:shadow-neonCyan">
+            ROTA ONAYLA <i class="fa-solid fa-check ml-2"></i>
+          </button>
+
+          <button onclick="resetMission(true)"
+            class="w-full py-2.5 text-slate-200 font-bold rounded-xl transition bg-white/5 hover:bg-white/10 border border-white/10">
+            YENİ GÖREV <i class="fa-solid fa-rotate-right ml-2"></i>
+          </button>
+        </div>
+
+        <div class="mt-2 p-4 bg-black/30 rounded-xl border border-white/10">
+          <p class="text-[11px] text-slate-300/90 leading-relaxed">
+            <i class="fa-solid fa-circle-info mr-1 text-cyber-cyan"></i>
+            Vektör uçlarından sürükleyerek yön/büyüklük değiştir. Deniz modunda motor büyüklüğü sınırlıdır.
+          </p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 flex flex-col relative bg-[#050505] min-w-0 min-h-0">
+      <div class="flex-1 relative overflow-hidden min-h-0" id="sim-container">
+        <div class="scanline"></div>
+
+        <!-- HUD: Deniz -->
+        <div id="deniz-hud" class="hud-card absolute top-4 left-4 bg-black/60 border border-cyber-orange/45 px-4 py-3 hidden pointer-events-none">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-flag text-cyber-orange"></i>
+              <span class="text-[10px] font-tech tracking-widest text-cyber-orange font-extrabold">DENİZ GÖREVİ</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-mono text-slate-300 tracking-widest">LVL <span id="deniz-level">1</span></span>
+              <span class="text-[10px] font-mono text-slate-300 tracking-widest">SKOR <span id="deniz-score">0</span></span>
+            </div>
+          </div>
+
+          <div class="mt-2 grid grid-cols-2 gap-2">
+            <div class="text-[10px] font-mono text-slate-300 tracking-widest">
+              SÜRE: <span class="text-cyber-orange" id="deniz-time">--</span>
+            </div>
+            <div class="text-[10px] font-mono text-slate-300 tracking-widest text-right">
+              |MOTOR| ≤ <span class="text-cyber-cyan" id="deniz-mmax">--</span>
+            </div>
+          </div>
+
+          <div class="mt-2 text-[10px] font-mono text-slate-300 tracking-widest">
+            AŞAMA: <span id="deniz-stage">1</span>/<span id="deniz-stages">1</span>
+            <span class="text-slate-500"> • </span>
+            DENEME: <span id="deniz-attempts">0</span>
+          </div>
+        </div>
+
+        <canvas id="simCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+
+        <!-- Result Overlay (başarı/başarısız) -->
+        <div id="result-overlay" class="absolute inset-0 bg-black/90 z-50 hidden flex items-center justify-center p-6">
+          <div class="text-center p-8 border border-white/10 rounded-2xl bg-white/5 backdrop-blur shadow-[0_0_40px_rgba(0,0,0,0.35)]">
+            <i id="res-icon" class="fa-solid fa-circle-check text-6xl text-cyber-emerald mb-4"></i>
+            <h2 id="res-title" class="text-3xl font-tech text-white mb-2 tracking-widest">BAŞARILI</h2>
+            <p id="res-desc" class="text-slate-300 font-mono mb-6 max-w-xl">
+              Görev tamamlandı.
+            </p>
+            <div class="flex gap-3 justify-center">
+              <button onclick="nextLevel()" class="px-8 py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold rounded-xl transition">
+                DEVAM ET
+              </button>
+              <button onclick="resetMission(true)" class="px-8 py-3 bg-black/40 hover:bg-white/5 border border-white/10 text-slate-200 font-bold rounded-xl transition">
+                TEKRAR DENE
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const LABEL = {
+      v1: "V₁",
+      v2: "V₂",
+      r:  "R",
+      wind: "RÜZGAR",
+      motor: "MOTOR",
+      route: "ROTA",
+      hedef: "HEDEF",
+      ara: "ARA"
+    };
+
+    let state = {
+      mode: 'holo',
+      gridSize: 40,
+      width: 0, height: 0,
+      centerX: 0, centerY: 0,
+      dragging: null
+    };
+
+    // Vektörler (Grid biriminde koordinatlar)
+    let v1 = { x: 3, y: -2, color: '#3b82f6' }; // Rüzgar / V1
+    let v2 = { x: 2, y: 4, color: '#f97316' };  // Motor / V2
+
+    // Deniz görevi
+    let deniz = {
+      level: 1,
+      score: 0,
+      attempts: 0,
+      stage: 1,
+      stages: 1,
+      timeLimit: 20,
+      timeLeft: 20,
+      motorMax: 5,
+      tol: 0.0,
+      timerId: null,
+      targets: [{ x: 5, y: 2 }], // stage 1 target
+      active: false
+    };
+
+    function init() {
+      resize();
+      window.addEventListener('resize', resize);
+
+      canvas.addEventListener('mousedown', onDown);
+      canvas.addEventListener('mousemove', onMove);
+      canvas.addEventListener('mouseup', onUp);
+
+      canvas.addEventListener('touchstart', onDown, { passive: false });
+      canvas.addEventListener('touchmove', onMove, { passive: false });
+      canvas.addEventListener('touchend', onUp, { passive: true });
+
+      loop();
+    }
+
+    function resize() {
+      const container = document.getElementById('sim-container');
+      state.width = container.clientWidth;
+      state.height = container.clientHeight;
+
+      canvas.width = state.width;
+      canvas.height = state.height;
+
+      state.centerX = Math.floor(state.width / 2);
+      state.centerY = Math.floor(state.height / 2);
+
+      state.centerX = Math.round(state.centerX / state.gridSize) * state.gridSize;
+      state.centerY = Math.round(state.centerY / state.gridSize) * state.gridSize;
+    }
+
+    function toScreen(gridX, gridY) {
+      return {
+        x: state.centerX + gridX * state.gridSize,
+        y: state.centerY - gridY * state.gridSize
+      };
+    }
+
+    function toGrid(screenX, screenY) {
+      return {
+        x: (screenX - state.centerX) / state.gridSize,
+        y: (state.centerY - screenY) / state.gridSize
+      };
+    }
+
+    function mag(x, y) { return Math.sqrt(x * x + y * y); }
+
+    // --- ÇİZİM ---
+    function drawGrid() {
+      if (!document.getElementById('show-grid')?.checked) return;
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+      ctx.lineWidth = 1;
+
+      for (let x = state.centerX % state.gridSize; x < state.width; x += state.gridSize) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, state.height); ctx.stroke();
+        if (x === state.centerX) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, state.height); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      for (let y = state.centerY % state.gridSize; y < state.height; y += state.gridSize) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(state.width, y); ctx.stroke();
+        if (y === state.centerY) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(state.width, y); ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawArrow(fromX, fromY, vecX, vecY, color, label, dashed = false, handle = false) {
+      const start = toScreen(fromX, fromY);
+      const end = toScreen(fromX + vecX, fromY + vecY);
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 3;
+      if (dashed) ctx.setLineDash([6, 6]);
+
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(end.x, end.y);
+      ctx.stroke();
+
+      const angle = Math.atan2(end.y - start.y, end.x - start.x);
+      const headLen = 15;
+      ctx.beginPath();
+      ctx.moveTo(end.x, end.y);
+      ctx.lineTo(end.x - headLen * Math.cos(angle - Math.PI / 6), end.y - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(end.x - headLen * Math.cos(angle + Math.PI / 6), end.y - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+
+      if (label) {
+        ctx.font = "bold 14px Rajdhani";
+        ctx.fillStyle = "rgba(255,255,255,0.95)";
+        ctx.fillText(label, (start.x + end.x) / 2 + 10, (start.y + end.y) / 2 - 10);
+      }
+
+      if (handle) {
+        ctx.beginPath();
+        ctx.arc(end.x, end.y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,0.20)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.35)";
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawComponents(finalX, finalY) {
+      if (!document.getElementById('show-components')?.checked) return;
+
+      const end = toScreen(finalX, finalY);
+      const compX = toScreen(finalX, 0);
+      const compY = toScreen(0, finalY);
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.25)";
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.moveTo(end.x, end.y); ctx.lineTo(compX.x, compX.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(end.x, end.y); ctx.lineTo(compY.x, compY.y); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawTargetPoint(gridX, gridY, kind) {
+      const pos = toScreen(gridX, gridY);
+      ctx.save();
+
+      if (kind === 'final') {
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 10, 0, Math.PI * 2);
+        ctx.fillStyle = "#ff2a2a"; ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.95)";
+        ctx.font = "12px Share Tech Mono";
+        ctx.fillText(LABEL.hedef, pos.x - 20, pos.y - 18);
+      } else {
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 9, 0, Math.PI * 2);
+        ctx.fillStyle = "#eab308"; ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.95)";
+        ctx.font = "12px Share Tech Mono";
+        ctx.fillText(LABEL.ara, pos.x - 14, pos.y - 18);
+      }
+
+      ctx.restore();
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, state.width, state.height);
+      drawGrid();
+
+      const methodEl = document.querySelector('input[name="method"]:checked');
+      const method = methodEl ? methodEl.value : 'tail';
+
+      if (state.mode === 'holo') {
+        if (method === 'tail') {
+          drawArrow(0, 0, v1.x, v1.y, v1.color, LABEL.v1, false, true);
+          drawArrow(v1.x, v1.y, v2.x, v2.y, v2.color, LABEL.v2, false, true);
+        } else {
+          drawArrow(0, 0, v1.x, v1.y, v1.color, LABEL.v1, false, true);
+          drawArrow(0, 0, v2.x, v2.y, v2.color, LABEL.v2, false, true);
+          drawArrow(v1.x, v1.y, v2.x, v2.y, v2.color, "", true, false);
+          drawArrow(v2.x, v2.y, v1.x, v1.y, v1.color, "", true, false);
+        }
+
+        const rx = v1.x + v2.x;
+        const ry = v1.y + v2.y;
+        drawArrow(0, 0, rx, ry, "#22c55e", LABEL.r, false, false);
+        drawComponents(rx, ry);
+
+        const rxEl = document.getElementById('val-rx');
+        const ryEl = document.getElementById('val-ry');
+        const rmEl = document.getElementById('val-rmag');
+        if (rxEl) rxEl.innerText = rx.toFixed(1);
+        if (ryEl) ryEl.innerText = ry.toFixed(1);
+        if (rmEl) rmEl.innerText = Math.sqrt(rx * rx + ry * ry).toFixed(1);
+
+      } else {
+        // Deniz modu çizim
+        const activeTarget = deniz.targets[deniz.stage - 1];
+
+        if (deniz.stages >= 2) {
+          // Stage 1: checkpoint (sarı), stage 2: final (kırmızı)
+          if (deniz.stage === 1) drawTargetPoint(deniz.targets[0].x, deniz.targets[0].y, 'checkpoint');
+          if (deniz.stage === 2) drawTargetPoint(deniz.targets[1].x, deniz.targets[1].y, 'final');
+        } else {
+          drawTargetPoint(activeTarget.x, activeTarget.y, 'final');
+        }
+
+        // Rüzgar (sabit, sürüklenmez)
+        drawArrow(0, 0, v1.x, v1.y, v1.color, LABEL.wind, false, false);
+
+        // Motor (oyuncu kontrolünde)
+        drawArrow(v1.x, v1.y, v2.x, v2.y, v2.color, LABEL.motor, false, true);
+
+        // Rota (bileşke) - yakınlığa göre parlaklık
+        const rx = v1.x + v2.x;
+        const ry = v1.y + v2.y;
+        const distToTarget = Math.sqrt((activeTarget.x - rx) ** 2 + (activeTarget.y - ry) ** 2);
+        const alpha = Math.max(0.25, Math.min(0.85, 1 - distToTarget / 8));
+        drawArrow(0, 0, rx, ry, `rgba(34,197,94,${alpha})`, LABEL.route, true, false);
+
+        // UI mesafe
+        const distEl = document.getElementById('target-dist');
+        if (distEl) {
+          distEl.innerText = distToTarget.toFixed(2) + " br";
+          distEl.style.color = (distToTarget <= deniz.tol) ? "#22c55e" : "#ffffff";
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    // --- ETKİLEŞİM ---
+    function onDown(e) {
+      if (e.touches) e.preventDefault();
+
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+      const mouse = toGrid(clientX - rect.left, clientY - rect.top);
+
+      if (state.mode === 'holo') {
+        const methodEl = document.querySelector('input[name="method"]:checked');
+        const method = methodEl ? methodEl.value : 'tail';
+
+        // V1 ucu
+        if (dist(mouse, { x: v1.x, y: v1.y }) < 0.8) state.dragging = 'v1';
+        // V2 ucu (yönteme göre)
+        else if (method === 'tail' && dist(mouse, { x: v1.x + v2.x, y: v1.y + v2.y }) < 0.8) state.dragging = 'v2_tail';
+        else if (method === 'para' && dist(mouse, { x: v2.x, y: v2.y }) < 0.8) state.dragging = 'v2_para';
+      } else {
+        // Deniz: sadece motor ucu (V1+V2)
+        if (dist(mouse, { x: v1.x + v2.x, y: v1.y + v2.y }) < 0.8) state.dragging = 'v2_deniz';
+      }
+    }
+
+    function onMove(e) {
+      if (!state.dragging) return;
+      if (e.touches) e.preventDefault();
+
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+      const raw = toGrid(clientX - rect.left, clientY - rect.top);
+      const snapped = { x: Math.round(raw.x), y: Math.round(raw.y) };
+
+      if (state.dragging === 'v1') {
+        v1.x = snapped.x; v1.y = snapped.y;
+      } else if (state.dragging === 'v2_para') {
+        v2.x = snapped.x; v2.y = snapped.y;
+      } else if (state.dragging === 'v2_tail') {
+        v2.x = snapped.x - v1.x;
+        v2.y = snapped.y - v1.y;
+      } else if (state.dragging === 'v2_deniz') {
+        // motor = mouse - wind
+        let mx = snapped.x - v1.x;
+        let my = snapped.y - v1.y;
+
+        // motor limit (daire içinde tut)
+        const m = mag(mx, my);
+        if (m > deniz.motorMax) {
+          const s = deniz.motorMax / m;
+          mx = Math.round(mx * s);
+          my = Math.round(my * s);
+        }
+        v2.x = mx;
+        v2.y = my;
+      }
+    }
+
+    function onUp() {
+      state.dragging = null;
+    }
+
+    function dist(p1, p2) {
+      return Math.sqrt((p1.x - p2.x) ** 2 + (p1.y - p2.y) ** 2);
+    }
+
+    // --- UI / OYUN ---
+    let started = false;
+
+    function startGame() {
+      document.getElementById('intro-modal').classList.add('hidden');
+      if (!started) {
+        started = true;
+        init();
+      }
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+
+      // Header seg
+      document.getElementById('btn-holo')?.classList.toggle('active', mode === 'holo');
+      document.getElementById('btn-deniz')?.classList.toggle('active', mode === 'deniz');
+
+      // Intro seg
+      document.getElementById('seg-holo')?.classList.toggle('active', mode === 'holo');
+      document.getElementById('seg-deniz')?.classList.toggle('active', mode === 'deniz');
+
+      // Tip metni (intro)
+      const tipTitle = document.getElementById('intro-tip-title');
+      const tipBody = document.getElementById('intro-tip-body');
+      if (tipTitle && tipBody) {
+        if (mode === 'holo') {
+          tipTitle.textContent = "HOLO-G";
+          tipBody.textContent = "Vektör uç noktalarını sürükle. Yöntemi değiştirip bileşkeyi gözlemle.";
+        } else {
+          tipTitle.textContent = "DENİZ";
+          tipBody.textContent = "Süre bitmeden hedef(ler)e ulaş. Motor büyüklüğü sınırlı; doğru bileşkeyi kur.";
+        }
+      }
+
+      document.getElementById('controls-holo')?.classList.toggle('hidden', mode !== 'holo');
+      document.getElementById('controls-deniz')?.classList.toggle('hidden', mode !== 'deniz');
+
+      // HUD görünürlüğü
+      document.getElementById('deniz-hud')?.classList.toggle('hidden', mode !== 'deniz');
+
+      if (mode === 'deniz') {
+        resetMission(false);
+        startDenizTimer();
+        deniz.active = true;
+      } else {
+        stopDenizTimer();
+        deniz.active = false;
+      }
+      hideResult();
+    }
+
+    function updateSim() {}
+
+    function stopDenizTimer() {
+      if (deniz.timerId) clearInterval(deniz.timerId);
+      deniz.timerId = null;
+    }
+
+    function startDenizTimer() {
+      stopDenizTimer();
+      deniz.timerId = setInterval(() => {
+        if (state.mode !== 'deniz') return;
+        if (document.getElementById('result-overlay')?.classList.contains('hidden') === false) return;
+
+        deniz.timeLeft -= 1;
+        updateDenizHUD();
+        if (deniz.timeLeft <= 0) {
+          deniz.timeLeft = 0;
+          updateDenizHUD();
+          showResult(false, "SÜRE BİTTİ", "Zaman doldu. Motor vektörünü daha hızlı ayarlayıp rotayı doğrula.");
+        }
+      }, 1000);
+    }
+
+    function updateDenizHUD() {
+      document.getElementById('deniz-level').textContent = deniz.level;
+      document.getElementById('deniz-score').textContent = deniz.score;
+      document.getElementById('deniz-time').textContent = String(deniz.timeLeft).padStart(2, '0') + "s";
+      document.getElementById('deniz-mmax').textContent = deniz.motorMax.toFixed(1);
+      document.getElementById('deniz-stage').textContent = deniz.stage;
+      document.getElementById('deniz-stages').textContent = deniz.stages;
+      document.getElementById('deniz-attempts').textContent = deniz.attempts;
+      document.getElementById('deniz-tol').textContent = deniz.tol.toFixed(1);
+      document.getElementById('deniz-mission-text').textContent =
+        deniz.stages === 1
+          ? "Bileşke (ROTA) ucu HEDEF noktasına ulaşmalı."
+          : (deniz.stage === 1
+              ? "Önce ARA hedefe (sarı) ulaş, sonra HEDEF'e (kırmızı)."
+              : "Şimdi HEDEF'e (kırmızı) ulaş.");
+    }
+
+    function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+    function nonZeroVec(range) {
+      let x = 0, y = 0;
+      while (x === 0 && y === 0) { x = randInt(-range, range); y = randInt(-range, range); }
+      return { x, y };
+    }
+
+    function genTarget(rangeX, rangeY, avoidNear = 2) {
+      let x = 0, y = 0;
+      while (Math.abs(x) < avoidNear && Math.abs(y) < avoidNear) {
+        x = randInt(-rangeX, rangeX);
+        y = randInt(-rangeY, rangeY);
+      }
+      return { x, y };
+    }
+
+    function missionFeasible(target, wind, motorMax) {
+      const mx = target.x - wind.x;
+      const my = target.y - wind.y;
+      return mag(mx, my) <= motorMax && !(mx === 0 && my === 0);
+    }
+
+    function resetMission(manual) {
+      // zorluk parametreleri
+      deniz.attempts = manual ? deniz.attempts : 0;
+      deniz.stage = 1;
+
+      if (deniz.level <= 1) {
+        deniz.stages = 1;
+        deniz.timeLimit = 20;
+        deniz.motorMax = 5;
+        deniz.tol = 0.0; // tam isabet
+      } else if (deniz.level === 2) {
+        deniz.stages = 2; // checkpoint + final
+        deniz.timeLimit = 18;
+        deniz.motorMax = 5;
+        deniz.tol = 0.0;
+      } else if (deniz.level === 3) {
+        deniz.stages = 2;
+        deniz.timeLimit = 16;
+        deniz.motorMax = 4.5;
+        deniz.tol = 0.0;
+      } else {
+        deniz.stages = 2;
+        deniz.timeLimit = 14;
+        deniz.motorMax = 4.0;
+        deniz.tol = 0.0;
+      }
+
+      deniz.timeLeft = deniz.timeLimit;
+
+      // Uygun görev üret: hem checkpoint hem final motor limitine sığmalı
+      let tries = 0;
+      while (tries++ < 500) {
+        const wind = nonZeroVec(3);
+        const t1 = genTarget(7, 5, 2);
+        const t2 = deniz.stages === 2 ? genTarget(8, 6, 2) : null;
+
+        if (!missionFeasible(t1, wind, deniz.motorMax)) continue;
+        if (t2 && (!missionFeasible(t2, wind, deniz.motorMax) || (t2.x === t1.x && t2.y === t1.y))) continue;
+
+        // kabul
+        v1.x = wind.x; v1.y = wind.y;
+        deniz.targets = deniz.stages === 2 ? [t1, t2] : [t1];
+
+        // motoru sıfırla
+        v2.x = 0; v2.y = 0;
+        break;
+      }
+
+      updateDenizHUD();
+      hideResult();
+    }
+
+    function checkMission() {
+      if (state.mode !== 'deniz') return;
+
+      const target = deniz.targets[deniz.stage - 1];
+      const rx = v1.x + v2.x;
+      const ry = v1.y + v2.y;
+      const d = Math.sqrt((target.x - rx) ** 2 + (target.y - ry) ** 2);
+
+      if (d <= deniz.tol) {
+        // stage geçişi
+        if (deniz.stage < deniz.stages) {
+          deniz.stage += 1;
+          // küçük ödül
+          deniz.score += 25 + deniz.timeLeft;
+          updateDenizHUD();
+          return;
+        }
+
+        // seviye bitiş
+        const base = 100 + deniz.level * 40;
+        const timeBonus = deniz.timeLeft * 8;
+        const attemptPenalty = deniz.attempts * 10;
+        deniz.score += Math.max(0, base + timeBonus - attemptPenalty);
+
+        showResult(true, "GÖREV BAŞARILI", "Bileşke vektör hedefe ulaştı. Sonraki seviyeye geçebilirsin.");
+      } else {
+        deniz.attempts += 1;
+        updateDenizHUD();
+        // Rahatsız edici olmayan kısa uyarı
+        showResult(false, "ROTA HATALI", "Bileşke (ROTA) ucu hedefe tam ulaşmalı. Motoru yeniden ayarla.");
+      }
+    }
+
+    function showResult(success, title, desc) {
+      const overlay = document.getElementById('result-overlay');
+      overlay.classList.remove('hidden');
+
+      const icon = document.getElementById('res-icon');
+      const t = document.getElementById('res-title');
+      const d = document.getElementById('res-desc');
+
+      if (success) {
+        icon.className = "fa-solid fa-circle-check text-6xl text-cyber-emerald mb-4";
+        t.textContent = title;
+        t.className = "text-3xl font-tech text-cyber-emerald mb-2 tracking-widest";
+      } else {
+        icon.className = "fa-solid fa-triangle-exclamation text-6xl text-cyber-red mb-4";
+        t.textContent = title;
+        t.className = "text-3xl font-tech text-cyber-red mb-2 tracking-widest";
+      }
+      d.textContent = desc;
+    }
+
+    function hideResult() {
+      document.getElementById('result-overlay')?.classList.add('hidden');
+    }
+
+    function nextLevel() {
+      hideResult();
+      if (state.mode !== 'deniz') return;
+      deniz.level = Math.min(8, deniz.level + 1);
+      resetMission(false);
+    }
+
+    // Başlangıç
+    setMode('holo');
+  </script>
+</body>
+</html>

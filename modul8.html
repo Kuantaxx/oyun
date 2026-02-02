@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bölüm 4: Termal Denge</title>
+
+  <script>
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            tech: ["Orbitron", "sans-serif"],
+            mono: ["Share Tech Mono", "monospace"],
+            body: ["Rajdhani", "sans-serif"],
+          },
+          colors: {
+            cyber: {
+              bg: "#050505",
+              panel: "#0f172a",
+              cyan: "#00f3ff",
+              blue: "#3b82f6",
+              red: "#ff2a2a",
+              purple: "#d946ef",
+              orange: "#f97316",
+              emerald: "#22c55e",
+              slate: "#94a3b8",
+            },
+          },
+          boxShadow: {
+            neonCyan: "0 0 24px rgba(0,243,255,0.25)",
+            neonBlue: "0 0 24px rgba(59,130,246,0.25)",
+            neonOrange: "0 0 26px rgba(249,115,22,0.25)",
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com?plugins=line-clamp"></script>
+
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    html, body{
+      margin:0; padding:0; width:100%; height:100%;
+      background:#050505; color:#e2e8f0;
+      font-family: Rajdhani, sans-serif;
+      overflow:hidden;
+    }
+    .font-tech{ font-family: Orbitron, sans-serif; }
+    .font-mono{ font-family: "Share Tech Mono", monospace; }
+
+    ::-webkit-scrollbar{ width:8px; }
+    ::-webkit-scrollbar-track{ background: rgba(15,23,42,.65); }
+    ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.35); border-radius:999px; }
+    ::-webkit-scrollbar-thumb:hover{ background: rgba(148,163,184,.55); }
+
+    .glass-panel{
+      background: linear-gradient(145deg, rgba(15,23,42,.92), rgba(2,6,23,.78));
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 60px rgba(0,0,0,.55);
+    }
+    .glass-top{
+      background: linear-gradient(145deg, rgba(15,23,42,.80), rgba(0,0,0,.55));
+      backdrop-filter: blur(10px);
+    }
+
+    .seg{
+      display:flex; gap:8px; padding:6px;
+      border:1px solid rgba(71,85,105,.65);
+      border-radius:999px;
+      background: rgba(2,6,23,.35);
+    }
+    .seg button{
+      flex:1;
+      padding:10px 12px;
+      border-radius:999px;
+      font-weight:800;
+      font-size:11px;
+      letter-spacing:.10em;
+      text-transform:uppercase;
+      transition:.15s ease;
+    }
+    .seg button.active{
+      background: linear-gradient(90deg, rgba(59,130,246,.95), rgba(0,243,255,.75));
+      color:#fff;
+      box-shadow: 0 10px 25px rgba(59,130,246,.15);
+    }
+    .seg button:not(.active){ color: rgba(226,232,240,.82); }
+    .seg button:not(.active):hover{ background: rgba(148,163,184,.10); }
+
+    input[type=range]{ -webkit-appearance:none; appearance:none; background:transparent; cursor:pointer; height:24px; width:100%; }
+    input[type=range]::-webkit-slider-runnable-track{ width:100%; height:4px; background:#1e293b; border-radius:999px; }
+    input[type=range]::-webkit-slider-thumb{
+      -webkit-appearance:none;
+      height:16px; width:16px; margin-top:-6px;
+      background:#00f3ff;
+      border:2px solid #fff;
+      border-radius:50%;
+      box-shadow: 0 0 12px rgba(0,243,255,.75);
+    }
+    input[type=range]:focus{ outline:none; }
+
+    .scanline{
+      width:100%; height:2px;
+      background: rgba(0,243,255,0.10);
+      position:absolute; top:0; left:0;
+      animation: scan 3s linear infinite;
+      pointer-events:none;
+    }
+    @keyframes scan{ 0%{ top:0; } 100%{ top:100%; } }
+    .noise::before{
+      content:""; position:absolute; inset:0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E");
+      opacity:.12; pointer-events:none; mix-blend-mode: overlay;
+    }
+
+    .hud-card{
+      backdrop-filter: blur(10px);
+      border-radius: 14px;
+      max-width: min(820px, 94vw);
+      box-shadow: 0 12px 30px rgba(0,0,0,.35);
+    }
+    .hud-btn{
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+    }
+    .hud-btn:hover{ background: rgba(255,255,255,.10); }
+
+    #sim-root{ min-height:0; }
+    main{ min-height:0; }
+    #sim-area{ min-height:0; }
+
+    .liquid{ transition: height 0.6s ease-out, background-color 0.9s ease; }
+    .bubble{
+      position:absolute; bottom:0;
+      background: rgba(255,255,255,0.28);
+      border-radius:50%;
+      animation: rise 2s infinite ease-in;
+      filter: blur(.2px);
+    }
+    @keyframes rise{
+      0%{ transform: translateY(0); opacity:0; }
+      50%{ opacity:1; }
+      100%{ transform: translateY(-110px); opacity:0; }
+    }
+
+    /* Deniz CTA */
+    .cta-deniz{
+      background: linear-gradient(90deg, rgba(0,243,255,.95), rgba(59,130,246,.90));
+      box-shadow:
+        0 0 22px rgba(0,243,255,.22),
+        0 0 40px rgba(59,130,246,.14);
+      border: 1px solid rgba(0,243,255,.25);
+    }
+    @keyframes ctaPulse{
+      0%{ transform: translateZ(0) scale(1); filter: brightness(1); }
+      50%{ transform: translateZ(0) scale(1.01); filter: brightness(1.08); }
+      100%{ transform: translateZ(0) scale(1); filter: brightness(1); }
+    }
+    .cta-deniz-pulse{ animation: ctaPulse 1.35s ease-in-out infinite; }
+
+    @media (max-height: 780px){
+      header{ padding: 12px 14px !important; }
+      #title-line{ font-size: 22px !important; }
+      #subtitle-line{ display:none !important; }
+      input[type=range]{ height:20px; }
+    }
+  </style>
+</head>
+
+<body class="flex flex-col h-screen select-none bg-cyber-bg text-slate-200">
+
+  <!-- INTRO MODAL -->
+  <div id="intro-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+    <div class="relative w-full max-w-5xl border border-cyber-cyan/60 bg-slate-900/80 shadow-[0_0_60px_rgba(0,243,255,0.18)] overflow-hidden rounded-2xl noise">
+      <div class="h-1 bg-gradient-to-r from-cyber-blue via-cyber-cyan to-cyber-orange"></div>
+
+      <div class="relative p-7 md:p-10">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-8">
+
+          <div class="md:flex-1">
+            <div class="text-center md:text-left">
+              <div class="flex items-center justify-center md:justify-start gap-3">
+                <div class="w-12 h-12 rounded-xl bg-cyber-cyan/10 border border-cyber-cyan/30 flex items-center justify-center shadow-neonCyan">
+                  <i class="fa-solid fa-temperature-three-quarters text-2xl text-cyber-cyan"></i>
+                </div>
+                <div>
+                  <h1 class="font-tech text-3xl md:text-4xl text-white tracking-widest mb-1">TERMAL DENGE</h1>
+                  <p class="font-mono text-cyber-blue text-xs tracking-[0.35em]">TYMM 9 • ISI VE SICAKLIK</p>
+                </div>
+              </div>
+
+              <p class="mt-5 text-slate-300/90 leading-relaxed max-w-2xl">
+                Sıcaklıkları farklı iki suyu karıştır ve <span class="text-cyber-emerald font-bold">40°C</span> hedefini yakala.
+                <span class="text-cyber-cyan font-bold">HOLO‑G</span> ile modeli öğren,
+                <span class="text-cyber-orange font-bold">DENİZ</span> ile görev gibi tamamla.
+              </p>
+            </div>
+
+            <div class="mt-6 grid md:grid-cols-2 gap-4 text-sm">
+              <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+                <h3 class="text-cyber-cyan font-bold text-base flex items-center gap-2">
+                  <i class="fa-solid fa-microscope"></i> HOLO‑G ÖĞRENME MODU
+                </h3>
+                <ul class="mt-3 space-y-2 text-slate-300/90">
+                  <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>Formülü ve mantığı gör.</span></li>
+                  <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>Üst yönerge çubuğu kısa not verir.</span></li>
+                  <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>İstediğin an DENİZ’e geç.</span></li>
+                </ul>
+              </div>
+
+              <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+                <h3 class="text-cyber-orange font-bold text-base flex items-center gap-2">
+                  <i class="fa-solid fa-flag-checkered"></i> DENİZ GÖREV MODU
+                </h3>
+                <ul class="mt-3 space-y-2 text-slate-300/90">
+                  <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Hedef: 40°C (±2°C).</span></li>
+                  <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Parametreleri ayarla, “Karıştır ve Ölç”.</span></li>
+                  <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Görev metni kapalı başlar; istersen üstten açarsın.</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:w-[360px]">
+            <div class="text-xs text-slate-400 font-bold tracking-widest mb-3">BAŞLANGIÇ MODU</div>
+
+            <div class="seg" aria-label="Mod seçimi">
+              <button id="seg-holo" type="button" class="active" onclick="App.setIntroMode('holo')">
+                <i class="fa-solid fa-robot mr-2"></i> HOLO‑G
+              </button>
+              <button id="seg-deniz" type="button" onclick="App.setIntroMode('deniz')">
+                <i class="fa-solid fa-user-astronaut mr-2"></i> DENİZ
+              </button>
+            </div>
+
+            <div class="mt-4 p-4 rounded-xl border border-white/10 bg-black/30">
+              <div class="flex items-center justify-between gap-3">
+                <div class="text-[10px] font-mono text-slate-400 tracking-widest">HIZLI PUCU</div>
+                <span class="text-[10px] font-mono text-slate-300" id="intro-tip-title">HOLO‑G Serbest inceleme</span>
+              </div>
+              <p class="mt-2 text-sm text-slate-200/90 leading-relaxed" id="intro-tip-body">
+                T<sub>son</sub> ağırlıklı ortalamadır.
+              </p>
+            </div>
+
+            <button class="mt-5 w-full py-4 bg-gradient-to-r from-cyber-blue to-cyber-cyan hover:from-blue-600 hover:to-cyber-cyan text-white font-extrabold font-tech text-lg rounded-xl transition shadow-lg tracking-widest"
+                    onclick="App.start()">
+              SİMÜLASYONU BAŞLAT
+            </button>
+
+            <p class="mt-3 text-[11px] text-slate-500 leading-relaxed">
+              Not: Modu içeriden istediğin an değiştirebilirsin.
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div class="flex h-full w-full overflow-hidden min-h-0" id="sim-root">
+
+    <!-- LEFT CONTROLS -->
+    <aside class="w-80 glass-panel flex flex-col z-20 shrink-0 border-r border-white/10 min-h-0">
+      <div class="h-16 flex items-center px-6 border-b border-white/10 bg-black/20 shrink-0">
+        <i class="fa-solid fa-sliders text-cyber-cyan mr-3"></i>
+        <div>
+          <h2 class="font-tech text-sm text-white tracking-wider">KONTROLLER</h2>
+          <p class="text-[10px] text-slate-400 font-mono tracking-widest">TERMAL DENGE</p>
+        </div>
+      </div>
+
+      <div id="controls-stack" class="p-6 space-y-6 flex-1 overflow-y-auto min-h-0">
+
+        <div class="p-4 rounded-xl border border-cyber-blue/35 bg-blue-500/5">
+          <div class="flex justify-between text-xs mb-2 text-blue-300 font-bold">
+            <span><i class="fa-solid fa-snowflake mr-2"></i>SOĞUK SU (T<sub>1</sub>)</span>
+            <span id="lbl-t1" class="font-mono text-slate-200">10°C</span>
+          </div>
+          <input type="range" id="inp-t1" min="0" max="40" value="10" />
+
+          <div class="flex justify-between text-xs mt-4 mb-2 text-slate-400 font-bold">
+            <span>KÜTLE (m<sub>1</sub>)</span>
+            <span id="lbl-m1" class="font-mono text-slate-200">200 g</span>
+          </div>
+          <input type="range" id="inp-m1" min="100" max="500" step="50" value="200" />
+        </div>
+
+        <div class="p-4 rounded-xl border border-cyber-red/35 bg-red-500/5">
+          <div class="flex justify-between text-xs mb-2 text-red-300 font-bold">
+            <span><i class="fa-solid fa-fire mr-2"></i>SICAK SU (T<sub>2</sub>)</span>
+            <span id="lbl-t2" class="font-mono text-slate-200">80°C</span>
+          </div>
+          <input type="range" id="inp-t2" min="50" max="100" value="80" />
+
+          <div class="flex justify-between text-xs mt-4 mb-2 text-slate-400 font-bold">
+            <span>KÜTLE (m<sub>2</sub>)</span>
+            <span id="lbl-m2" class="font-mono text-slate-200">200 g</span>
+          </div>
+          <input type="range" id="inp-m2" min="100" max="500" step="50" value="200" />
+        </div>
+
+        <button id="btn-pour"
+                onclick="App.pourLiquid()"
+                class="w-full py-4 bg-gradient-to-r from-cyber-purple to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-extrabold rounded-xl shadow-lg transition active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+                style="min-height:56px;">
+          <i class="fa-solid fa-blender-phone mr-2"></i>KARIŞTIR VE ÖLÇ
+        </button>
+
+        <!-- status-msg buradan kaldırıldı -->
+        <div class="p-3 bg-slate-900/60 rounded border border-white/10 text-[10px] text-slate-400 text-center">
+          <i class="fa-solid fa-triangle-exclamation text-yellow-500 mr-1"></i>
+          Hedef sıcaklık: <span class="text-slate-200 font-bold">40°C</span> (±2°C tolerans)
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-white/10 bg-black/40 shrink-0">
+        <div class="seg" id="inapp-seg">
+          <button id="btn-holo" class="active" onclick="App.setMode('holo')">
+            <i class="fa-solid fa-robot mr-2"></i> HOLO‑G
+          </button>
+          <button id="btn-deniz" onclick="App.setMode('deniz')">
+            <i class="fa-solid fa-user-astronaut mr-2"></i> DENİZ
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 flex flex-col relative bg-cyber-bg min-w-0 min-h-0">
+
+      <header class="glass-top border-b border-white/10 p-5 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 z-10 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] text-cyber-blue font-mono border border-cyber-blue/30 px-2 py-0.5 rounded bg-blue-500/5 tracking-widest">
+              ÜNİTE 4
+            </span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-cyan/30 text-cyber-cyan bg-cyber-cyan/10 tracking-widest" id="mode-pill">
+              MOD HOLO‑G
+            </span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-white/10 text-slate-300 bg-white/5 tracking-widest">
+              HEDEF <span class="text-cyber-emerald font-bold">40°C</span>
+            </span>
+          </div>
+
+          <h2 id="title-line" class="text-3xl md:text-4xl font-tech text-white mt-2 leading-none truncate">
+            Isıl Denge Simülasyonu
+          </h2>
+          <p id="subtitle-line" class="mt-2 text-sm text-slate-300/80 max-w-3xl line-clamp-2">
+            İki suyun karışımında denge sıcaklığını (T<sub>son</sub>) kütlelerle kontrol et.
+          </p>
+        </div>
+
+        <div class="flex items-end gap-3">
+          <button class="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition"
+                  onclick="App.openIntro()" title="Yönergeler">
+            <i class="fa-solid fa-circle-question"></i>
+          </button>
+          <button class="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition"
+                  onclick="App.toggleGuide(true)" title="Görev/Yönergeyi aç">
+            <i class="fa-solid fa-message"></i>
+          </button>
+          <button class="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition"
+                  onclick="App.resetSim()" title="Sıfırla">
+            <i class="fa-solid fa-rotate-right"></i>
+          </button>
+        </div>
+      </header>
+
+      <div class="flex-1 relative overflow-hidden min-h-0" id="sim-area">
+        <div class="absolute inset-0 opacity-[0.10] pointer-events-none"
+             style="background-image: linear-gradient(#475569 1px, transparent 1px), linear-gradient(90deg, #475569 1px, transparent 1px); background-size: 40px 40px;">
+        </div>
+        <div class="scanline"></div>
+
+        <!-- TOP GUIDE BAR -->
+        <div id="guide-bar"
+             class="absolute top-3 left-1/2 -translate-x-1/2 z-30 w-[min(820px,94vw)] hidden">
+          <div class="hud-card bg-black/65 border border-white/10 px-4 py-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <i id="guide-icon" class="fa-solid fa-circle-info text-cyber-cyan"></i>
+                  <span id="guide-title" class="text-[10px] font-tech tracking-widest font-extrabold text-cyber-cyan">
+                    HOLO‑G NOTU
+                  </span>
+                </div>
+                <p id="guide-text" class="mt-1 text-white text-xs font-mono leading-snug line-clamp-2">
+                  T<sub>son</sub> = (m<sub>1</sub>T<sub>1</sub> + m<sub>2</sub>T<sub>2</sub>) / (m<sub>1</sub> + m<sub>2</sub>)
+                </p>
+              </div>
+
+              <button class="hud-btn text-[10px] text-slate-200 font-mono tracking-widest shrink-0"
+                      onclick="App.toggleGuide(false)">
+                <i class="fa-solid fa-xmark mr-2"></i>KAPAT
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative w-full h-full flex items-center justify-center p-4">
+          <div class="relative w-full max-w-6xl">
+
+            <div class="grid grid-cols-1 md:grid-cols-[auto,320px] gap-5 md:gap-6 items-center justify-items-center">
+
+              <!-- SOL: MUSLUKLAR + KAB -->
+              <div class="flex flex-col items-center gap-3">
+                <div id="faucets-row" class="flex justify-between w-72 relative z-10">
+                  <div class="flex flex-col items-center">
+                    <div class="bg-black/35 backdrop-blur-sm p-2 rounded-lg border border-cyber-blue/70 text-center w-36">
+                      <div class="text-[10px] text-blue-300 font-bold">SOĞUK SU (T<sub>1</sub>)</div>
+                      <div class="text-xl font-mono text-white" id="disp-t1">10°C</div>
+                      <div class="text-xs text-slate-400 font-mono" id="disp-m1">200 g</div>
+                    </div>
+                    <div class="w-4 h-10 bg-slate-700/70"></div>
+                    <div class="w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[20px] border-t-slate-700/70"></div>
+                    <div id="flow-cold" class="w-2 bg-cyber-blue/60 h-0 transition-all duration-300"></div>
+                  </div>
+
+                  <div class="flex flex-col items-center">
+                    <div class="bg-black/35 backdrop-blur-sm p-2 rounded-lg border border-cyber-red/70 text-center w-36">
+                      <div class="text-[10px] text-red-300 font-bold">SICAK SU (T<sub>2</sub>)</div>
+                      <div class="text-xl font-mono text-white" id="disp-t2">80°C</div>
+                      <div class="text-xs text-slate-400 font-mono" id="disp-m2">200 g</div>
+                    </div>
+                    <div class="w-4 h-10 bg-slate-700/70"></div>
+                    <div class="w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[20px] border-t-slate-700/70"></div>
+                    <div id="flow-hot" class="w-2 bg-cyber-red/60 h-0 transition-all duration-300"></div>
+                  </div>
+                </div>
+
+                <div class="relative w-72 h-80 border-4 border-slate-500/70 rounded-b-3xl bg-black/25 backdrop-blur-sm overflow-hidden shadow-2xl">
+                  <div class="absolute right-2 top-4 bottom-4 w-4 border-l border-white/20 flex flex-col justify-between text-[8px] text-white/50 py-1">
+                    <span>MAX</span><span>-</span><span>-</span><span>-</span><span>MIN</span>
+                  </div>
+
+                  <div id="main-liquid" class="absolute bottom-0 left-0 right-0 liquid"
+                       style="height: 0%; background-color: rgba(217,70,239,0.70);">
+                    <div id="bubbles-container" class="w-full h-full absolute top-0 left-0 overflow-hidden"></div>
+                  </div>
+
+                  <div class="absolute top-0 left-4 w-4 h-64 bg-slate-300 rounded-b-full border border-slate-600 shadow-lg flex flex-col justify-end p-1">
+                    <div id="thermometer-fill" class="w-full bg-red-600 rounded-b-full transition-all duration-1000" style="height: 0%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SAĞ: (DENİZ) GERİ BİLDİRİM + SONUÇ -->
+              <div id="sim-feedback-wrap" class="w-[min(320px,90vw)] flex flex-col gap-3 hidden">
+                <div id="status-msg"
+                     class="min-h-[22px] text-[11px] font-mono text-slate-200 border border-cyber-orange/25 bg-black/45 rounded-lg px-3 py-2">
+                  Hazır.
+                </div>
+
+                <div class="bg-black/35 backdrop-blur-sm border border-white/10 p-4 rounded-xl shadow-lg flex items-center justify-between gap-4">
+                  <div class="text-center">
+                    <div class="text-[10px] text-slate-400 font-bold tracking-widest">KARIŞIM SICAKLIĞI</div>
+                    <div class="text-4xl font-mono text-white transition-colors duration-300 min-w-[7ch]" id="final-temp">---</div>
+                  </div>
+                  <div class="h-12 w-px bg-slate-700/60"></div>
+                  <div class="text-center">
+                    <div class="text-[10px] text-slate-400 font-bold tracking-widest">HEDEF</div>
+                    <div class="text-xl font-mono text-cyber-emerald font-bold" id="target-temp">40°C</div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <div id="success-screen" class="absolute inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden">
+          <div class="text-center p-8 border border-cyber-emerald/60 rounded-2xl bg-emerald-500/10">
+            <i class="fa-solid fa-flask text-6xl text-cyber-emerald mb-4"></i>
+            <h2 class="text-3xl font-tech text-white mb-2">DENGE SAĞLANDI!</h2>
+            <p class="text-slate-300 mb-6 font-mono text-sm">Karışım hedef aralıkta.</p>
+            <button onclick="App.resetSim()" class="px-8 py-3 bg-pink-600 hover:bg-pink-500 text-white rounded-xl font-extrabold transition">
+              YENİ KARIŞIM
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const App = {
+      state: {
+        mode: "holo",
+        introMode: "holo",
+        t1: 10, m1: 200,
+        t2: 80, m2: 200,
+        targetTemp: 40,
+        tol: 2,
+        finalTemp: 0,
+        isPouring: false,
+        guideVisible: true
+      },
+      ui: {},
+
+      init() {
+        this.ui = {
+          inpT1: document.getElementById("inp-t1"),
+          inpM1: document.getElementById("inp-m1"),
+          inpT2: document.getElementById("inp-t2"),
+          inpM2: document.getElementById("inp-m2"),
+
+          lblT1: document.getElementById("lbl-t1"),
+          lblM1: document.getElementById("lbl-m1"),
+          lblT2: document.getElementById("lbl-t2"),
+          lblM2: document.getElementById("lbl-m2"),
+
+          dispT1: document.getElementById("disp-t1"),
+          dispM1: document.getElementById("disp-m1"),
+          dispT2: document.getElementById("disp-t2"),
+          dispM2: document.getElementById("disp-m2"),
+
+          flowCold: document.getElementById("flow-cold"),
+          flowHot: document.getElementById("flow-hot"),
+          liquid: document.getElementById("main-liquid"),
+          bubbles: document.getElementById("bubbles-container"),
+          thermo: document.getElementById("thermometer-fill"),
+          finalTempDisp: document.getElementById("final-temp"),
+
+          introModal: document.getElementById("intro-modal"),
+          segHolo: document.getElementById("seg-holo"),
+          segDeniz: document.getElementById("seg-deniz"),
+          introTipTitle: document.getElementById("intro-tip-title"),
+          introTipBody: document.getElementById("intro-tip-body"),
+
+          btnHolo: document.getElementById("btn-holo"),
+          btnDeniz: document.getElementById("btn-deniz"),
+          modePill: document.getElementById("mode-pill"),
+
+          btnPour: document.getElementById("btn-pour"),
+
+          status: document.getElementById("status-msg"),
+          simFeedbackWrap: document.getElementById("sim-feedback-wrap"),
+
+          success: document.getElementById("success-screen"),
+
+          guideBar: document.getElementById("guide-bar"),
+          guideIcon: document.getElementById("guide-icon"),
+          guideTitle: document.getElementById("guide-title"),
+          guideText: document.getElementById("guide-text"),
+
+          faucetsRow: document.getElementById("faucets-row"),
+          controlsStack: document.getElementById("controls-stack"),
+        };
+
+        this.ui.inpT1.addEventListener("input", () => this.updateParams());
+        this.ui.inpM1.addEventListener("input", () => this.updateParams());
+        this.ui.inpT2.addEventListener("input", () => this.updateParams());
+        this.ui.inpM2.addEventListener("input", () => this.updateParams());
+
+        this.updateParams();
+        this.setMode(this.state.mode, { silent: true });
+        this.setIntroMode(this.state.introMode);
+
+        this.toggleGuide(true);
+      },
+
+      openIntro() {
+        this.ui.introModal.classList.remove("hidden");
+        this.setIntroMode(this.state.mode);
+      },
+
+      setIntroMode(mode) {
+        if (mode !== "holo" && mode !== "deniz") return;
+        this.state.introMode = mode;
+
+        this.ui.segHolo.classList.toggle("active", mode === "holo");
+        this.ui.segDeniz.classList.toggle("active", mode === "deniz");
+
+        if (mode === "holo") {
+          this.ui.introTipTitle.textContent = "HOLO‑G Serbest inceleme";
+          this.ui.introTipBody.innerHTML =
+            "T<sub>son</sub>, kütlelerle ağırlıklandırılmış ortalamadır. Alt indisleri takip et: T<sub>1</sub>, T<sub>2</sub>, m<sub>1</sub>, m<sub>2</sub>.";
+        } else {
+          this.ui.introTipTitle.textContent = "DENİZ Görev hedefi";
+          this.ui.introTipBody.innerHTML =
+            "Hedef: <b>40°C</b> (±2°C). Görev metni içeride kapalı başlar; istersen üstteki mesaj ikonundan aç.";
+        }
+      },
+
+      start() {
+        this.ui.introModal.classList.add("hidden");
+        this.setMode(this.state.introMode, { silent: true });
+
+        // HOLO açılışta açık; DENİZ'e geçince kapalı başlat
+        this.toggleGuide(this.state.mode === "holo");
+      },
+
+      setMode(mode, opts = {}) {
+        if (mode !== "holo" && mode !== "deniz") return;
+        this.state.mode = mode;
+
+        this.ui.btnHolo.classList.toggle("active", mode === "holo");
+        this.ui.btnDeniz.classList.toggle("active", mode === "deniz");
+
+        // DENİZ geri bildirim alanı: sadece DENİZ'de görünür
+        this.ui.simFeedbackWrap.classList.toggle("hidden", mode !== "deniz");
+
+        if (mode === "holo") {
+          this.ui.modePill.className =
+            "text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-cyan/30 text-cyber-cyan bg-cyber-cyan/10 tracking-widest";
+          this.ui.modePill.textContent = "MOD HOLO‑G";
+        } else {
+          this.ui.modePill.className =
+            "text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-orange/30 text-cyber-orange bg-cyber-orange/10 tracking-widest";
+          this.ui.modePill.textContent = "MOD DENİZ";
+        }
+
+        // Musluklar kabın üstünde: DENİZ'de biraz daha yakın
+        if (mode === "deniz") {
+          this.ui.faucetsRow.classList.remove("justify-between");
+          this.ui.faucetsRow.classList.add("justify-center", "gap-4");
+        } else {
+          this.ui.faucetsRow.classList.remove("justify-center", "gap-4");
+          this.ui.faucetsRow.classList.add("justify-between");
+        }
+
+        // Deniz modunda kontrol kartlarını biraz daha yakınlaştır
+        if (mode === "deniz") {
+          this.ui.controlsStack.classList.remove("space-y-6");
+          this.ui.controlsStack.classList.add("space-y-4");
+        } else {
+          this.ui.controlsStack.classList.remove("space-y-4");
+          this.ui.controlsStack.classList.add("space-y-6");
+        }
+
+        // Deniz modunda butonu daha belirgin yap
+        if (mode === "deniz") {
+          this.ui.btnPour.classList.add("cta-deniz", "cta-deniz-pulse");
+          this.ui.btnPour.classList.remove("from-cyber-purple", "to-pink-600", "hover:from-purple-500", "hover:to-pink-500");
+
+          // İstek: deniz modunda görev açık halde gelmesin
+          this.state.guideVisible = false;
+        } else {
+          this.ui.btnPour.classList.remove("cta-deniz", "cta-deniz-pulse");
+          this.ui.btnPour.classList.add("from-cyber-purple", "to-pink-600", "hover:from-purple-500", "hover:to-pink-500");
+        }
+
+        this.renderGuide();
+
+        if (!opts.silent) {
+          this.ui.status.textContent = (mode === "holo")
+            ? "HOLO‑G: Modeli inceleyebilirsin."
+            : "DENİZ: Hedefi yakalamaya çalış (görev kapalı başladı).";
+        }
+      },
+
+      toggleGuide(on) {
+        this.state.guideVisible = !!on;
+        this.renderGuide();
+      },
+
+      renderGuide() {
+        if (!this.state.guideVisible) {
+          this.ui.guideBar.classList.add("hidden");
+          return;
+        }
+        this.ui.guideBar.classList.remove("hidden");
+
+        if (this.state.mode === "holo") {
+          this.ui.guideIcon.className = "fa-solid fa-circle-info text-cyber-cyan";
+          this.ui.guideTitle.className = "text-[10px] font-tech tracking-widest font-extrabold text-cyber-cyan";
+          this.ui.guideTitle.textContent = "HOLO‑G NOTU";
+          this.ui.guideText.innerHTML =
+            "T<sub>son</sub> = (m<sub>1</sub>T<sub>1</sub> + m<sub>2</sub>T<sub>2</sub>) / (m<sub>1</sub> + m<sub>2</sub>)";
+        } else {
+          this.ui.guideIcon.className = "fa-solid fa-flag text-cyber-orange";
+          this.ui.guideTitle.className = "text-[10px] font-tech tracking-widest font-extrabold text-cyber-orange";
+          this.ui.guideTitle.textContent = "DENİZ GÖREVİ";
+          this.ui.guideText.innerHTML =
+            `Hedef: <b>40°C</b> (±${this.state.tol}°C). İpucu: Kütlesi büyük olan su T<sub>son</sub>'u daha çok etkiler.`;
+        }
+      },
+
+      updateParams() {
+        this.state.t1 = parseInt(this.ui.inpT1.value, 10);
+        this.state.m1 = parseInt(this.ui.inpM1.value, 10);
+        this.state.t2 = parseInt(this.ui.inpT2.value, 10);
+        this.state.m2 = parseInt(this.ui.inpM2.value, 10);
+
+        this.ui.lblT1.textContent = this.state.t1 + "°C";
+        this.ui.lblM1.textContent = this.state.m1 + " g";
+        this.ui.lblT2.textContent = this.state.t2 + "°C";
+        this.ui.lblM2.textContent = this.state.m2 + " g";
+
+        this.ui.dispT1.textContent = this.state.t1 + "°C";
+        this.ui.dispM1.textContent = this.state.m1 + " g";
+        this.ui.dispT2.textContent = this.state.t2 + "°C";
+        this.ui.dispM2.textContent = this.state.m2 + " g";
+
+        if (this.state.guideVisible) this.renderGuide();
+      },
+
+      pourLiquid() {
+        if (this.state.isPouring) return;
+        this.state.isPouring = true;
+
+        this.ui.btnPour.disabled = true;
+        this.ui.status.textContent = "Karıştırılıyor...";
+
+        const totalHeat = (this.state.m1 * this.state.t1) + (this.state.m2 * this.state.t2);
+        const totalMass = this.state.m1 + this.state.m2;
+        this.state.finalTemp = totalHeat / totalMass;
+
+        this.ui.flowCold.style.height = "200px";
+        this.ui.flowHot.style.height = "200px";
+
+        const fillHeight = Math.min(90, (totalMass / 1000) * 90);
+
+        setTimeout(() => {
+          this.ui.liquid.style.height = fillHeight + "%";
+
+          const tempRatio = Math.max(0, Math.min(1, this.state.finalTemp / 100));
+          const r = Math.round(59 + (239 - 59) * tempRatio);
+          const g = Math.round(130 + (68 - 130) * tempRatio);
+          const b = Math.round(246 + (68 - 246) * tempRatio);
+          this.ui.liquid.style.backgroundColor = `rgba(${r},${g},${b},0.78)`;
+
+          this.startBubbles();
+        }, 450);
+
+        setTimeout(() => {
+          this.ui.flowCold.style.height = "0";
+          this.ui.flowHot.style.height = "0";
+
+          const thermoHeight = Math.max(0, Math.min(100, (this.state.finalTemp / 100) * 100));
+          this.ui.thermo.style.height = thermoHeight + "%";
+
+          this.animateValue(this.ui.finalTempDisp, 0, this.state.finalTemp, 900);
+
+          setTimeout(() => this.checkResult(), 1100);
+        }, 1900);
+      },
+
+      checkResult() {
+        const diff = Math.abs(this.state.finalTemp - this.state.targetTemp);
+
+        this.ui.finalTempDisp.classList.remove("text-white", "text-red-400", "text-green-400", "font-bold");
+        this.ui.finalTempDisp.classList.add("font-mono");
+
+        if (diff <= this.state.tol) {
+          this.ui.finalTempDisp.classList.add("text-green-400", "font-bold");
+          this.ui.status.textContent = "Başarılı: Hedef aralık yakalandı.";
+          this.ui.success.classList.remove("hidden");
+        } else {
+          this.ui.finalTempDisp.classList.add("text-red-400", "font-bold");
+          this.ui.status.textContent = "Olmadı: Parametreleri değiştirip tekrar dene.";
+          setTimeout(() => {
+            this.ui.btnPour.disabled = false;
+            this.state.isPouring = false;
+          }, 900);
+        }
+      },
+
+      resetSim() {
+        this.ui.success.classList.add("hidden");
+        this.resetVisuals();
+        this.ui.status.textContent = "Hazır.";
+        this.ui.btnPour.disabled = false;
+        this.state.isPouring = false;
+      },
+
+      resetVisuals() {
+        this.ui.liquid.style.height = "0%";
+        this.ui.thermo.style.height = "0%";
+        this.ui.finalTempDisp.textContent = "---";
+        this.ui.finalTempDisp.classList.remove("text-red-400", "text-green-400", "font-bold");
+        this.ui.finalTempDisp.classList.add("text-white");
+        this.ui.bubbles.innerHTML = "";
+        this.ui.flowCold.style.height = "0";
+        this.ui.flowHot.style.height = "0";
+      },
+
+      startBubbles() {
+        this.ui.bubbles.innerHTML = "";
+        for (let i = 0; i < 10; i++) {
+          const b = document.createElement("div");
+          b.className = "bubble";
+          b.style.left = (Math.random() * 100) + "%";
+          const s = (Math.random() * 10 + 5);
+          b.style.width = s + "px";
+          b.style.height = s + "px";
+          b.style.animationDuration = (Math.random() * 1 + 1) + "s";
+          b.style.animationDelay = (Math.random()) + "s";
+          this.ui.bubbles.appendChild(b);
+        }
+      },
+
+      animateValue(el, start, end, duration) {
+        let startTs = null;
+        const step = (ts) => {
+          if (!startTs) startTs = ts;
+          const p = Math.min((ts - startTs) / duration, 1);
+          el.textContent = (p * (end - start) + start).toFixed(1) + "°C";
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    };
+
+    App.init();
+  </script>
+</body>
+</html>

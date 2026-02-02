@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TYMM Fizik | Isı İletim Hızı</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        tech: ['Orbitron', 'sans-serif'],
+                        mono: ['Share Tech Mono', 'monospace'],
+                        body: ['Rajdhani', 'sans-serif']
+                    },
+                    colors: {
+                        cyber: {
+                            bg: '#050505',
+                            panel: '#11161d',
+                            cyan: '#00f3ff',
+                            green: '#0aff0a',
+                            red: '#ff2a2a',
+                            blue: '#3b82f6',
+                            orange: '#ff9e00'
+                        }
+                    },
+                    animation: {
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #050505; color: #e2e8f0; font-family: 'Rajdhani', sans-serif; overflow: hidden; }
+        
+        .tech-border {
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            background: rgba(17, 22, 29, 0.95);
+            position: relative;
+            backdrop-filter: blur(5px);
+        }
+        .tech-border::before { content: ''; position: absolute; top: 0; left: 0; width: 8px; height: 8px; border-top: 2px solid #3b82f6; border-left: 2px solid #3b82f6; }
+        .tech-border::after { content: ''; position: absolute; bottom: 0; right: 0; width: 8px; height: 8px; border-bottom: 2px solid #3b82f6; border-right: 2px solid #3b82f6; }
+
+        /* Custom Slider */
+        input[type=range] { -webkit-appearance: none; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 16px; width: 16px;
+            background: #1e293b; border: 2px solid #3b82f6;
+            cursor: pointer; margin-top: -6px; transform: rotate(45deg);
+            box-shadow: 0 0 5px #3b82f6;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; cursor: pointer;
+            background: rgba(59, 130, 246, 0.2); border-radius: 2px;
+        }
+
+        .cyber-btn {
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+            transition: all 0.2s; cursor: pointer; text-transform: uppercase; font-family: 'Orbitron', sans-serif;
+        }
+        .cyber-btn:hover { background-color: rgba(59, 130, 246, 0.15); text-shadow: 0 0 8px currentColor; }
+        .cyber-btn.active { background-color: rgba(59, 130, 246, 0.2); border-color: #3b82f6; color: #fff; box-shadow: 0 0 15px rgba(59, 130, 246, 0.2); }
+        
+        .mat-card { transition: all 0.2s; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; }
+        .mat-card:hover { border-color: #3b82f6; background: rgba(59, 130, 246, 0.05); }
+        .mat-card.active { border-color: #3b82f6; background: rgba(59, 130, 246, 0.1); box-shadow: inset 0 0 20px rgba(59, 130, 246, 0.2); }
+
+        /* Termometre Efekti */
+        .temp-bar-bg { background: linear-gradient(to top, #3b82f6, #fff, #ff2a2a); }
+        .frost-overlay {
+            background: radial-gradient(circle, transparent 30%, rgba(186, 213, 255, 0.4) 100%);
+            mix-blend-mode: overlay; pointer-events: none; transition: opacity 1s;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen select-none" onkeydown="handleKeyDown(event)">
+
+    <div id="intro-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+        <div class="tech-border w-full max-w-4xl p-6 relative overflow-hidden flex flex-col gap-4">
+            
+            <div class="text-center relative z-10">
+                <div class="flex items-center justify-center gap-3 mb-1">
+                    <i class="fa-solid fa-snowflake text-4xl text-cyber-blue animate-pulse"></i>
+                    <h2 class="font-tech text-3xl text-white tracking-widest">BUZUL İSTASYONU</h2>
+                </div>
+                <p class="font-mono text-cyber-cyan text-xs tracking-[0.3em]">ENERJİ İLETİM HIZI VE YALITIM</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-4 relative z-10">
+                <div class="p-4 bg-cyber-panel/80 border border-cyber-cyan/30 rounded flex flex-col justify-center">
+                    <h3 class="font-tech text-lg text-cyber-cyan mb-1">HOLO-G <span class="text-[10px] text-white ml-1">// ANALİZ</span></h3>
+                    <div class="text-xs text-gray-300 font-mono space-y-2">
+                        <p>Isı iletim hızı formülünü test et:</p>
+                        <div class="bg-black/40 p-2 rounded text-center border border-gray-700 text-white">
+                            v = k · A · (ΔT / Δx)
+                        </div>
+                        <ul class="list-disc list-inside text-[10px] text-gray-400">
+                            <li><strong>k:</strong> Malzeme (Strafor, Beton...)</li>
+                            <li><strong>A:</strong> Yüzey Alanı (Pencere)</li>
+                            <li><strong>Δx:</strong> Duvar Kalınlığı</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="p-4 bg-cyber-panel/80 border border-cyber-blue/30 rounded flex flex-col justify-center">
+                    <h3 class="font-tech text-lg text-cyber-blue mb-1">DENİZ <span class="text-[10px] text-white ml-1">// SURVIVAL</span></h3>
+                    <ul class="text-xs text-gray-300 font-mono space-y-1">
+                        <li>• Dış sıcaklık -50°C'ye düşüyor.</li>
+                        <li>• Jeneratör yakıtı sınırlı.</li>
+                        <li>• İç sıcaklığı <span class="text-green-400">20°C</span> civarında tut.</li>
+                        <li>• Donmadan sabaha çık!</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="text-center relative z-10 mt-2">
+                <button onclick="startGame()" class="cyber-btn w-full py-3 bg-cyber-blue/20 border border-cyber-blue text-cyber-blue hover:bg-cyber-blue hover:text-black font-bold tracking-widest text-lg shadow-[0_0_20px_rgba(59,130,246,0.3)]">
+                    İSTASYONA GİRİŞ YAP
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <header class="h-14 bg-cyber-panel border-b border-cyber-blue/20 flex items-center justify-between px-6 z-40 shrink-0">
+        <div class="flex items-center gap-4">
+            <i class="fa-solid fa-temperature-low text-cyber-blue text-xl"></i>
+            <h1 class="font-tech text-lg text-white tracking-widest">ISI & <span class="text-cyber-blue">YALITIM</span></h1>
+        </div>
+        <div class="flex items-center gap-2 text-[10px] font-mono text-gray-400">
+            <span class="w-2 h-2 rounded-full bg-cyber-green animate-pulse"></span> LIFE SUPPORT: ONLINE
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        
+        <main class="flex-1 relative bg-[#050505] flex flex-col justify-center items-center" id="sim-container">
+            <div class="absolute inset-0 bg-gradient-to-b from-[#0f172a] via-[#1e293b] to-[#0f172a] z-0"></div>
+            <canvas id="snowCanvas" class="absolute inset-0 z-0 pointer-events-none opacity-40"></canvas>
+            <canvas id="canvas" class="relative z-10 w-full h-full"></canvas>
+            
+            <div id="frost-overlay" class="absolute inset-0 z-20 frost-overlay opacity-0 pointer-events-none"></div>
+
+            <div id="holo-hud" class="absolute top-4 left-4 tech-border p-3 w-64 z-20 hidden transition-all">
+                <div class="flex justify-between items-center mb-2 border-b border-gray-700 pb-1">
+                    <h3 class="text-[10px] font-bold text-cyber-blue font-tech">TERMAL ANALİZ</h3>
+                </div>
+                <div class="space-y-3 font-mono text-xs">
+                    <div>
+                        <div class="flex justify-between text-gray-400"><span>ISI KAYBI (J/s)</span><span class="text-red-400" id="val-loss">0</span></div>
+                        <div class="w-full bg-slate-800 h-1 rounded"><div id="bar-loss" class="bg-red-500 h-full transition-all" style="width: 0%"></div></div>
+                    </div>
+                    <div class="flex justify-between items-center bg-black/30 p-2 rounded">
+                        <span class="text-gray-400">İletkenlik (k):</span>
+                        <span class="text-white font-bold" id="val-k">0.04</span>
+                    </div>
+                    <div class="flex justify-between items-center bg-black/30 p-2 rounded">
+                        <span class="text-gray-400">Sıcaklık Farkı (ΔT):</span>
+                        <span class="text-white font-bold" id="val-deltaT">70°C</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="deniz-hud" class="absolute top-4 right-4 tech-border p-3 w-48 hidden z-20">
+                <div class="mb-2 text-center text-[10px] text-cyber-orange font-bold font-tech">HAYATTA KALMA MODU</div>
+                <div class="space-y-2 font-mono text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">DIŞ SICAKLIK:</span>
+                        <span class="text-cyan-400" id="surv-out">-50°C</span>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-gray-400 text-[9px] mb-1">JENERATÖR YAKITI</div>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                            <div id="bar-fuel" class="h-full bg-orange-500 w-full transition-all"></div>
+                        </div>
+                    </div>
+                    <div class="text-center mt-2 text-[10px] text-gray-500" id="surv-status">SİSTEM STABİL</div>
+                </div>
+            </div>
+
+            <div id="game-msg" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 hidden z-50">
+                <div class="tech-border p-8 text-center min-w-[300px] bg-black/95 shadow-2xl">
+                    <i id="msg-icon" class="fa-solid fa-snowflake text-5xl mb-4 text-white"></i>
+                    <h2 id="msg-title" class="text-2xl font-tech text-white mb-2">DONMA TEHLİKESİ</h2>
+                    <p id="msg-desc" class="text-gray-400 font-mono text-xs mb-6">İç sıcaklık kritik seviyenin altına düştü.</p>
+                    <button onclick="resetSim()" class="cyber-btn w-full py-3 bg-gray-800 border border-gray-600 text-white hover:bg-gray-700">YENİDEN BAŞLAT</button>
+                </div>
+            </div>
+
+        </main>
+
+        <aside class="w-80 bg-cyber-panel border-l border-cyber-blue/20 flex flex-col z-20 shadow-xl shrink-0">
+            <div class="p-6 flex-1 overflow-y-auto flex flex-col">
+                
+                <div class="bg-black/40 border border-gray-700 p-4 rounded mb-6 relative">
+                    <div class="flex justify-between text-xs font-bold mb-2">
+                        <span class="text-cyan-400">DIŞ: <span id="lbl-out">-50</span>°C</span>
+                        <span class="text-red-400">İÇ: <span id="lbl-in">20</span>°C</span>
+                    </div>
+                    <div class="h-3 w-full bg-gray-800 rounded-full relative overflow-hidden">
+                        <div class="absolute left-[60%] w-[20%] h-full bg-green-500/20 border-l border-r border-green-500/50"></div>
+                        <div id="temp-indicator" class="absolute top-0 bottom-0 w-1 bg-white shadow-[0_0_8px_white] transition-all duration-300" style="left: 70%"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 mb-6">
+                    <button onclick="setMode('holo')" id="btn-holo" class="cyber-btn text-[10px] py-2 border border-cyber-cyan/30 text-gray-400 hover:text-cyber-cyan text-center bg-black/40">HOLO-G</button>
+                    <button onclick="setMode('deniz')" id="btn-deniz" class="cyber-btn text-[10px] py-2 border border-cyber-orange/30 text-gray-400 hover:text-cyber-orange text-center bg-black/40">DENİZ</button>
+                </div>
+
+                <div class="space-y-6 mb-6">
+                    <div>
+                        <label class="text-[10px] text-gray-500 font-mono block mb-2">YALITIM MALZEMESİ (k)</label>
+                        <div class="grid grid-cols-1 gap-2">
+                            <div onclick="setMaterial('styrofoam')" id="mat-styrofoam" class="mat-card p-2 rounded bg-black/40 flex items-center justify-between active">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded bg-gray-200 text-black flex items-center justify-center"><i class="fa-solid fa-cube"></i></div>
+                                    <div>
+                                        <div class="text-[10px] font-bold text-gray-300">STRAFOR</div>
+                                        <div class="text-[8px] text-green-400">İyi Yalıtkan (k=0.04)</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div onclick="setMaterial('wood')" id="mat-wood" class="mat-card p-2 rounded bg-black/40 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded bg-yellow-800 text-white flex items-center justify-center"><i class="fa-solid fa-tree"></i></div>
+                                    <div>
+                                        <div class="text-[10px] font-bold text-gray-300">TAHTA</div>
+                                        <div class="text-[8px] text-yellow-400">Orta Yalıtkan (k=0.20)</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div onclick="setMaterial('concrete')" id="mat-concrete" class="mat-card p-2 rounded bg-black/40 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded bg-gray-600 text-white flex items-center justify-center"><i class="fa-solid fa-city"></i></div>
+                                    <div>
+                                        <div class="text-[10px] font-bold text-gray-300">BETON</div>
+                                        <div class="text-[8px] text-red-400">Kötü Yalıtkan (k=1.5)</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-black/20 p-3 rounded border border-gray-800">
+                        <div class="flex justify-between text-[10px] mb-2 font-mono text-gray-400">
+                            <span>DUVAR KALINLIĞI (Δx)</span>
+                            <span class="text-white" id="lbl-thick">20 cm</span>
+                        </div>
+                        <input type="range" id="slider-thick" min="10" max="100" value="20" class="w-full">
+                    </div>
+
+                    <div class="bg-black/20 p-3 rounded border border-gray-800">
+                        <div class="flex justify-between text-[10px] mb-2 font-mono text-gray-400">
+                            <span>PENCERE BOYUTU (A)</span>
+                            <span class="text-white" id="lbl-area">Küçük</span>
+                        </div>
+                        <input type="range" id="slider-area" min="1" max="5" value="2" class="w-full">
+                    </div>
+                </div>
+
+                <button onclick="resetSim()" class="cyber-btn w-full py-3 bg-gray-800 border border-gray-600 text-gray-400 hover:text-white flex justify-center items-center gap-2 mt-auto">
+                    <i class="fa-solid fa-rotate-right"></i> SİSTEMİ SIFIRLA
+                </button>
+
+            </div>
+        </aside>
+
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const snowCanvas = document.getElementById('snowCanvas');
+        const snowCtx = snowCanvas.getContext('2d');
+        
+        let state = {
+            mode: 'deniz',
+            w: 0, h: 0,
+            insideTemp: 20, outsideTemp: -50,
+            k: 0.04, thickness: 20, area: 2,
+            heaterPower: 20, // J/s (Isıtıcı Gücü)
+            fuel: 100, // %
+            playing: false, gameOver: false,
+            particles: [], snowflakes: [], time: 0
+        };
+
+        const materials = {
+            styrofoam: { k: 0.04, name: "STRAFOR" },
+            wood: { k: 0.20, name: "TAHTA" },
+            concrete: { k: 1.5, name: "BETON" }
+        };
+
+        const ui = {
+            lblOut: document.getElementById('lbl-out'),
+            lblIn: document.getElementById('lbl-in'),
+            tempInd: document.getElementById('temp-indicator'),
+            frost: document.getElementById('frost-overlay'),
+            
+            // HUDs
+            holoHud: document.getElementById('holo-hud'),
+            valLoss: document.getElementById('val-loss'),
+            barLoss: document.getElementById('bar-loss'),
+            valK: document.getElementById('val-k'),
+            valDT: document.getElementById('val-deltaT'),
+            
+            denizHud: document.getElementById('deniz-hud'),
+            survOut: document.getElementById('surv-out'),
+            barFuel: document.getElementById('bar-fuel'),
+            survStatus: document.getElementById('surv-status'),
+
+            // Controls
+            lblThick: document.getElementById('lbl-thick'),
+            lblArea: document.getElementById('lbl-area'),
+            sliderThick: document.getElementById('slider-thick'),
+            sliderArea: document.getElementById('slider-area'),
+            
+            // Modals
+            modal: document.getElementById('intro-modal'),
+            msg: document.getElementById('game-msg'),
+            msgTitle: document.getElementById('msg-title'),
+            msgDesc: document.getElementById('msg-desc'),
+            msgIcon: document.getElementById('msg-icon'),
+            
+            btnHolo: document.getElementById('btn-holo'),
+            btnDeniz: document.getElementById('btn-deniz')
+        };
+
+        // --- INIT & RESIZE ---
+        function resize() {
+            state.w = document.getElementById('sim-container').clientWidth;
+            state.h = document.getElementById('sim-container').clientHeight;
+            canvas.width = state.w; canvas.height = state.h;
+            snowCanvas.width = state.w; snowCanvas.height = state.h;
+        }
+        window.addEventListener('resize', resize);
+
+        function initSnow() {
+            state.snowflakes = [];
+            for(let i=0; i<150; i++) {
+                state.snowflakes.push({
+                    x: Math.random()*state.w, y: Math.random()*state.h,
+                    r: Math.random()*1.5, s: Math.random()*2+1
+                });
+            }
+        }
+
+        function createHeatParticles() {
+            state.particles = [];
+            for(let i=0; i<50; i++) {
+                state.particles.push({
+                    progress: Math.random(), 
+                    offset: Math.random() * 40 - 20, // Y ekseni sapması
+                    speed: 0.5 + Math.random() * 0.5
+                });
+            }
+        }
+
+        // --- CONTROLS ---
+        window.startGame = function() {
+            ui.modal.classList.add('hidden');
+            resize(); initSnow(); createHeatParticles();
+            resetSim();
+            state.playing = true;
+            loop();
+        };
+
+        window.setMode = function(m) {
+            state.mode = m;
+            ui.btnHolo.classList.toggle('active', m==='holo');
+            ui.btnDeniz.classList.toggle('active', m==='deniz');
+            
+            if(m==='holo') {
+                ui.holoHud.classList.remove('hidden'); ui.denizHud.classList.add('hidden');
+            } else {
+                ui.holoHud.classList.add('hidden'); ui.denizHud.classList.remove('hidden');
+            }
+            resetSim();
+        };
+
+        window.setMaterial = function(mat) {
+            state.k = materials[mat].k;
+            document.querySelectorAll('.mat-card').forEach(c => c.classList.remove('active'));
+            document.getElementById('mat-'+mat).classList.add('active');
+            ui.valK.innerText = state.k;
+        };
+
+        ui.sliderThick.addEventListener('input', (e) => {
+            state.thickness = parseInt(e.target.value);
+            ui.lblThick.innerText = state.thickness + " cm";
+        });
+
+        ui.sliderArea.addEventListener('input', (e) => {
+            state.area = parseInt(e.target.value);
+            const labels = ["Çok Küçük", "Küçük", "Orta", "Büyük", "Devasa"];
+            ui.lblArea.innerText = labels[state.area-1];
+        });
+
+        window.resetSim = function() {
+            state.insideTemp = 20; state.outsideTemp = -50;
+            state.fuel = 100; state.gameOver = false;
+            ui.msg.classList.add('hidden');
+            ui.frost.style.opacity = 0;
+            state.playing = true;
+        };
+
+        // --- PHYSICS ---
+        function update(dt) {
+            if(!state.playing || state.gameOver) return;
+
+            // Survival Modu: Dış sıcaklık dalgalanması
+            if(state.mode === 'deniz') {
+                state.outsideTemp = -50 + Math.sin(state.time * 0.5) * 10;
+                ui.survOut.innerText = Math.round(state.outsideTemp) + "°C";
+                
+                // Yakıt tüketimi
+                state.fuel -= 0.05 * dt * 60; // saniyede az miktar
+                if(state.fuel <= 0) { state.fuel = 0; state.heaterPower = 0; }
+                else state.heaterPower = 20;
+                
+                ui.barFuel.style.width = state.fuel + "%";
+                if(state.fuel < 20) ui.barFuel.className = "h-full bg-red-500 w-full transition-all animate-pulse";
+                else ui.barFuel.className = "h-full bg-orange-500 w-full transition-all";
+            } else {
+                state.outsideTemp = -50;
+                state.heaterPower = 20;
+            }
+
+            // Isı Transferi: H = k * A * (dT / dx)
+            const deltaT = state.insideTemp - state.outsideTemp;
+            const dx = state.thickness; 
+            const A = state.area * 5; 
+            
+            // Isı Kaybı Hızı (J/s)
+            const heatLoss = (state.k * A * deltaT) / (dx / 10); // Basitleştirilmiş katsayılar
+            
+            // Sıcaklık Değişimi: (Giren Enerji - Çıkan Enerji) / Isı Sığası
+            const netEnergy = state.heaterPower - heatLoss;
+            state.insideTemp += netEnergy * dt * 0.2; // 0.2 = 1/mc (Isı sığası faktörü)
+
+            // UI Güncellemeleri
+            ui.lblIn.innerText = Math.round(state.insideTemp);
+            ui.lblOut.innerText = Math.round(state.outsideTemp);
+            
+            // Termometre Barı (-50 ile +50 arası)
+            const pct = Math.max(0, Math.min(100, state.insideTemp + 50));
+            ui.tempInd.style.left = pct + "%";
+
+            // Holo UI
+            if(state.mode === 'holo') {
+                ui.valLoss.innerText = heatLoss.toFixed(1);
+                ui.barLoss.style.width = Math.min(100, heatLoss * 5) + "%";
+                ui.valDT.innerText = Math.round(deltaT) + "°C";
+            }
+
+            // Donma Efekti
+            if(state.insideTemp < 0) {
+                ui.frost.style.opacity = Math.min(1, Math.abs(state.insideTemp)/20);
+                ui.tempInd.style.backgroundColor = "#3b82f6";
+            } else {
+                ui.frost.style.opacity = 0;
+                ui.tempInd.style.backgroundColor = "#fff";
+            }
+
+            // Game Over
+            if(state.insideTemp < -10) {
+                endGame(false, "İSTASYON DONDU", "İç sıcaklık hayati sınırın altına düştü.");
+            }
+            if(state.insideTemp > 40 && state.mode === 'deniz') {
+                endGame(false, "AŞIRI ISINMA", "Sıcaklık çok yükseldi, sistemler arızalandı.");
+            }
+
+            state.time += dt;
+        }
+
+        function endGame(success, title, desc) {
+            state.gameOver = true;
+            ui.msg.classList.remove('hidden');
+            ui.msgTitle.innerText = title;
+            ui.msgDesc.innerText = desc;
+            ui.msgIcon.className = "fa-solid fa-snowflake text-5xl mb-4 text-cyber-blue";
+        }
+
+        // --- DRAWING ---
+        function drawStation(ctx, x, y, scale) {
+            const w = 200 * scale;
+            const h = 150 * scale;
+            const wall = state.thickness * scale;
+
+            // Zemin
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath(); ctx.ellipse(x, y + h/2 + 20, w, 40, 0, 0, Math.PI*2); ctx.fill();
+
+            // İstasyon Dış Duvarı (3D İzometrik Görünüm)
+            ctx.fillStyle = state.k > 1 ? "#4b5563" : (state.k > 0.1 ? "#78350f" : "#e2e8f0"); // Malzeme Rengi
+            
+            // Arka Duvar
+            ctx.fillRect(x - w/2, y - h/2, w, h);
+            
+            // İç Mekan (Sıcaklık Rengi)
+            const tempColor = state.insideTemp > 0 ? `rgba(239, 68, 68, ${Math.min(0.8, state.insideTemp/40)})` : `rgba(59, 130, 246, ${Math.min(0.8, Math.abs(state.insideTemp)/40)})`;
+            ctx.fillStyle = tempColor;
+            ctx.fillRect(x - w/2 + wall, y - h/2 + wall, w - 2*wall, h - 2*wall);
+
+            // Pencere
+            const winW = wall; 
+            const winH = state.area * 20 * scale;
+            ctx.fillStyle = "#93c5fd";
+            ctx.fillRect(x + w/2 - wall, y - winH/2, wall, winH); // Sağ duvarda pencere
+
+            // Isı Akış Okları (Particles)
+            if(state.insideTemp > state.outsideTemp) {
+                // İçeriden dışarıya akış (Pencereden)
+                const flowSpeed = (state.insideTemp - state.outsideTemp) * state.k * state.area * 0.05;
+                
+                ctx.fillStyle = "rgba(255, 100, 100, 0.8)";
+                state.particles.forEach(p => {
+                    p.progress += flowSpeed * 0.01;
+                    if(p.progress > 1) p.progress = 0;
+                    
+                    const startX = x;
+                    const endX = x + w/2 + 50; // Dışarı doğru
+                    const pX = startX + p.progress * (endX - startX);
+                    const pY = y + p.offset;
+                    
+                    const alpha = 1 - p.progress;
+                    ctx.globalAlpha = alpha;
+                    ctx.beginPath(); ctx.arc(pX, pY, 2 * scale, 0, Math.PI*2); ctx.fill();
+                });
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0,0,state.w,state.h);
+            snowCtx.clearRect(0,0,state.w,state.h);
+
+            // Kar Efekti
+            snowCtx.fillStyle = 'white';
+            state.snowflakes.forEach(s => {
+                s.y += s.s;
+                s.x += Math.sin(state.time + s.y*0.01) * 0.5;
+                if(s.y > state.h) s.y = 0;
+                if(s.x > state.w) s.x = 0;
+                snowCtx.beginPath(); snowCtx.arc(s.x, s.y, s.r, 0, Math.PI*2); snowCtx.fill();
+            });
+
+            // İstasyon
+            drawStation(ctx, state.w/2, state.h/2, 1.2);
+        }
+
+        function loop() {
+            update(0.016);
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // Init
+        resize(); initSnow(); createHeatParticles();
+        setMode('holo');
+    </script>
+</body>
+</html>

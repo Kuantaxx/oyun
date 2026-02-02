@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TYMM Fizik | Geleceğin Mimarları - Kariyer Merkezi</title>
+
+  <!-- Tailwind (line-clamp plugin included) -->
+  <script src="https://cdn.tailwindcss.com?plugins=line-clamp"></script>
+
+  <!-- Icons + Fonts -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root{
+      --bg0:#020617;         /* slate-950 */
+      --bg1:#0b1224;         /* custom */
+      --panel:#0f172a;       /* slate-900 */
+      --border:rgba(51,65,85,.55);
+      --text:#e2e8f0;        /* slate-200 */
+      --blue:#3b82f6;        /* blue-500 */
+      --cyan:#22d3ee;        /* cyan-400 */
+      --shadow: 0 18px 60px rgba(2,6,23,.75);
+    }
+
+    body{
+      font-family:'Rajdhani',sans-serif;
+      background:
+        radial-gradient(1200px 700px at 10% 10%, rgba(59,130,246,.18), transparent 60%),
+        radial-gradient(900px 600px at 90% 20%, rgba(34,211,238,.10), transparent 55%),
+        radial-gradient(800px 600px at 50% 100%, rgba(34,197,94,.08), transparent 60%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      color: var(--text);
+      overflow: hidden; /* internal panels handle scroll */
+    }
+
+    .font-tech{ font-family:'Orbitron',sans-serif; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar{ width: 8px; }
+    ::-webkit-scrollbar-track{ background: rgba(15,23,42,.65); }
+    ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover{ background: rgba(148,163,184,.55); }
+
+    /* Glass panel */
+    .glass{
+      background: linear-gradient(145deg, rgba(15,23,42,.92), rgba(2,6,23,.75));
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    /* Org cards */
+    .org-card{
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
+      border: 1px solid var(--border);
+      background: linear-gradient(145deg, rgba(30,41,59,.75), rgba(15,23,42,.80));
+      position: relative;
+      overflow: hidden;
+    }
+    .org-card::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(500px 150px at 10% 0%, rgba(59,130,246,.18), transparent 55%);
+      opacity:.9;
+      pointer-events:none;
+    }
+    .org-card:hover{
+      transform: translateY(-2px);
+      border-color: rgba(59,130,246,.8);
+      box-shadow: 0 10px 30px rgba(59,130,246,.15);
+    }
+    .org-card.drag-over{
+      border-color: rgba(34,197,94,.9);
+      box-shadow: 0 10px 30px rgba(34,197,94,.15);
+      transform: scale(1.01);
+    }
+    .org-card.filled{
+      border-color: rgba(34,197,94,.65);
+    }
+    .org-card.shake{
+      animation: shake .35s ease-in-out;
+    }
+    @keyframes shake{
+      0%,100%{ transform: translateX(0); }
+      25%{ transform: translateX(-6px); }
+      75%{ transform: translateX(6px); }
+    }
+
+    /* Candidate cards */
+    .candidate-card{
+      cursor: grab;
+      transition: transform .15s ease, opacity .15s ease, border-color .15s ease, background .15s ease;
+      background: rgba(30,41,59,.75);
+      border: 1px solid rgba(71,85,105,.85);
+    }
+    .candidate-card:hover{ border-color: rgba(59,130,246,.7); }
+    .candidate-card:active{ cursor: grabbing; transform: scale(.98); opacity: .85; }
+    .candidate-card.selected{
+      border-color: rgba(34,211,238,.9);
+      box-shadow: 0 0 0 2px rgba(34,211,238,.15);
+      background: rgba(2,6,23,.4);
+    }
+
+    /* Animations */
+    .fade-in{ animation: fadeIn .35s ease-out forwards; }
+    @keyframes fadeIn{ from{ opacity:0; transform: translateY(10px);} to{ opacity:1; transform: translateY(0);} }
+
+    .modal-enter{ animation: zoomIn .35s cubic-bezier(.175,.885,.32,1.2); }
+    @keyframes zoomIn{ from{ opacity:0; transform: scale(.96);} to{ opacity:1; transform: scale(1);} }
+
+    /* Segmented control */
+    .seg{ display:flex; gap:8px; padding:6px; border:1px solid rgba(71,85,105,.65); border-radius: 999px; background: rgba(2,6,23,.35); }
+    .seg button{ flex:1; padding:10px 12px; border-radius:999px; font-weight:700; font-size:12px; letter-spacing:.06em; text-transform:uppercase; transition: .15s ease; }
+    .seg button.active{ background: linear-gradient(90deg, rgba(59,130,246,.95), rgba(34,211,238,.85)); color:white; box-shadow: 0 10px 25px rgba(59,130,246,.15); }
+    .seg button:not(.active){ color: rgba(226,232,240,.8); }
+    .seg button:not(.active):hover{ background: rgba(148,163,184,.10); }
+
+    /* Badges */
+    .badge{
+      font-size: 10px;
+      border: 1px solid rgba(71,85,105,.7);
+      color: rgba(226,232,240,.85);
+      background: rgba(2,6,23,.35);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+
+<body class="flex flex-col h-screen select-none">
+
+  <!-- INTRO MODAL -->
+  <div id="intro-modal" class="absolute inset-0 z-[90] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="modal-enter glass max-w-5xl w-full rounded-2xl overflow-hidden relative">
+      <div class="h-1 bg-gradient-to-r from-blue-500 via-cyan-500 to-emerald-500"></div>
+
+      <div class="p-8 md:p-10">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-8">
+          <div>
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center">
+                <i class="fa-solid fa-briefcase text-2xl text-blue-300"></i>
+              </div>
+              <div>
+                <h1 class="font-tech text-3xl md:text-4xl tracking-widest text-white">GELECEĞİN MİMARLARI</h1>
+                <p class="text-slate-400 font-mono text-sm mt-1">TYMM • Bilim & Teknoloji Kariyer Merkezi</p>
+              </div>
+            </div>
+
+            <div class="mt-5 bg-slate-900/40 border border-slate-700/50 rounded-xl p-5">
+              <div class="text-slate-200 font-bold mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-circle-info text-cyan-300"></i>
+                Görev
+              </div>
+              <p class="text-slate-300 leading-relaxed text-sm">
+                Tarihin bilim insanlarını (Cezerî, Tesla, Curie...) günümüz kurumlarına yerleştir.
+                <br/>
+                Doğru eşleşme için kurumların etiketlerini ve adayların becerilerini yorumla.
+              </p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <span class="badge"><i class="fa-solid fa-hand-pointer mr-1 text-cyan-300"></i> Sürükle-Bırak</span>
+                <span class="badge"><i class="fa-solid fa-mobile-screen mr-1 text-cyan-300"></i> Dokun-Seç / Dokun-Yerleştir</span>
+                <span class="badge"><i class="fa-solid fa-circle-question mr-1 text-cyan-300"></i> Kuruma tıkla: görev kartı</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:w-[360px]">
+            <div class="text-xs text-slate-400 font-bold tracking-widest mb-3">REHBER MODU SEÇ</div>
+            <div class="seg" aria-label="Rehber seçim">
+              <button id="seg-holog" type="button" onclick="App.setAssistant('holog')" class="active">
+                <i class="fa-solid fa-robot mr-2"></i> HOLO-G
+              </button>
+              <button id="seg-deniz" type="button" onclick="App.setAssistant('deniz')">
+                <i class="fa-solid fa-user-astronaut mr-2"></i> DENİZ
+              </button>
+            </div>
+
+            <div class="mt-4 grid grid-cols-1 gap-3">
+              <div class="rounded-xl border border-blue-500/30 bg-blue-500/10 p-4">
+                <div class="flex items-center gap-2 text-blue-200 font-bold text-sm">
+                  <i class="fa-solid fa-robot"></i> HOLO-G yönergesi
+                </div>
+                <p class="text-slate-300 text-xs mt-2 leading-relaxed">
+                  Analitik ipuçları verir: adayın becerilerini kurum etiketleriyle eşleştirir,
+                  yanlış eşleşmede kısa bir “neden” ve bir sonraki hamle için ipucu üretir.
+                </p>
+              </div>
+              <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+                <div class="flex items-center gap-2 text-amber-200 font-bold text-sm">
+                  <i class="fa-solid fa-user-astronaut"></i> Deniz yönergesi
+                </div>
+                <p class="text-slate-300 text-xs mt-2 leading-relaxed">
+                  <b>Saha Operatörü</b> modunda çalışır:
+                  her kurumun bir <b>Saha Görevi</b> vardır. Kuruma tıklayıp görevi oku,
+                  sonra o görevi sahada çözecek adayı yerleştir.
+                </p>
+              </div>
+            </div>
+
+            <button onclick="App.start()" class="mt-5 w-full py-3.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold rounded-xl text-base shadow-lg transition transform hover:scale-[1.01] font-tech">
+              OPERASYONA BAŞLA
+            </button>
+
+            <p class="text-[11px] text-slate-500 mt-3 leading-relaxed">
+              Not: Rehber modunu içeriden dilediğin an değiştirebilirsin.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ORG DETAIL MODAL -->
+  <div id="org-modal" class="absolute inset-0 z-[85] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="modal-enter glass max-w-2xl w-full rounded-2xl overflow-hidden relative">
+      <div class="h-1 bg-gradient-to-r from-slate-600 via-blue-500 to-cyan-500"></div>
+      <div class="p-6 md:p-7">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-slate-800/70 border border-slate-700 flex items-center justify-center">
+                <i class="fa-solid fa-building text-slate-200"></i>
+              </div>
+              <div>
+                <h3 id="orgModalName" class="font-tech text-2xl text-white tracking-wider"></h3>
+                <p id="orgModalType" class="text-xs text-slate-400 font-mono mt-1"></p>
+              </div>
+            </div>
+            <p id="orgModalDesc" class="text-sm text-slate-300 mt-4 leading-relaxed"></p>
+          </div>
+          <button onclick="App.closeOrgModal()" class="w-10 h-10 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl border border-slate-700/60 bg-slate-900/40 p-4">
+            <div class="text-xs text-slate-400 font-bold tracking-widest mb-2">ETİKETLER</div>
+            <div id="orgModalTags" class="flex flex-wrap gap-2"></div>
+          </div>
+          <div class="rounded-xl border border-slate-700/60 bg-slate-900/40 p-4">
+            <div class="text-xs text-slate-400 font-bold tracking-widest mb-2">SAHA GÖREVİ</div>
+            <p id="orgModalMission" class="text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <div class="mt-5 rounded-xl border border-blue-500/25 bg-blue-500/10 p-4">
+          <div class="flex items-center gap-2 text-blue-200 font-bold text-xs tracking-widest">
+            <i id="orgModalGuideIcon" class="fa-solid fa-robot"></i>
+            <span id="orgModalGuideTitle">REHBER NOTU</span>
+          </div>
+          <p id="orgModalGuideText" class="text-sm text-slate-200 mt-2 leading-relaxed"></p>
+        </div>
+
+        <div class="mt-6 flex items-center justify-between gap-3">
+          <button onclick="App.closeOrgModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+            KAPAT
+          </button>
+          <button onclick="App.flashAssistantSwitcher()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-blue-600/90 to-cyan-600/80 hover:from-blue-500 hover:to-cyan-500 text-white font-bold transition">
+            REHBER MODUNU DEĞİŞTİR
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SUCCESS MODAL -->
+  <div id="success-modal" class="absolute inset-0 z-[95] bg-black/90 backdrop-blur-sm flex items-center justify-center hidden p-4">
+    <div class="text-center p-10 border border-emerald-500/60 rounded-2xl bg-slate-900/90 max-w-lg w-full glass">
+      <i class="fa-solid fa-check-double text-6xl text-emerald-300 mb-6 animate-bounce"></i>
+      <h2 class="text-3xl md:text-4xl font-tech text-white mb-2">TÜM EŞLEŞMELER TAMAM!</h2>
+      <p class="text-slate-300 mb-8">
+        Bilim tarihinin devlerini doğru projelere yerleştirdin. Gelecek emin ellerde.
+      </p>
+      <button onclick="location.reload()" class="px-10 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition">
+        YENİDEN BAŞLAT
+      </button>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="h-16 bg-slate-900/80 border-b border-slate-700/70 flex items-center justify-between px-5 md:px-8 shrink-0 z-40 backdrop-blur">
+    <div class="flex items-center gap-4">
+      <div class="w-10 h-10 bg-blue-600/25 border border-blue-500/40 rounded-lg flex items-center justify-center text-white shadow-lg">
+        <i class="fa-solid fa-building-columns"></i>
+      </div>
+      <div>
+        <h1 class="font-tech text-lg md:text-xl text-white tracking-wider">TYMM KARİYER MERKEZİ</h1>
+        <p class="text-[10px] text-cyan-300 font-bold tracking-widest">FİZİK BİLİMİ VE UYGULAMALARI</p>
+      </div>
+    </div>
+
+    <div class="flex gap-3 md:gap-4 items-center">
+      <div class="text-right hidden sm:block">
+        <div class="text-[10px] text-slate-500 tracking-widest">EŞLEŞME DURUMU</div>
+        <div class="font-mono text-lg text-white"><span id="score">0</span> / <span id="scoreMax">0</span></div>
+      </div>
+
+      <button id="assistantBtn" onclick="App.openIntro(true)" class="bg-slate-800/70 hover:bg-slate-700 w-10 h-10 rounded-lg border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white transition" title="Rehber modu">
+        <i class="fa-solid fa-compass"></i>
+      </button>
+
+      <button onclick="location.reload()" class="bg-slate-800/70 hover:bg-slate-700 w-10 h-10 rounded-lg border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white transition" title="Yenile">
+        <i class="fa-solid fa-rotate-right"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="flex-1 flex overflow-hidden">
+    <!-- LEFT: ORGS -->
+    <section class="flex-1 p-5 md:p-6 overflow-y-auto">
+      <div class="flex items-center justify-between gap-4 mb-4">
+        <h2 class="text-lg md:text-xl font-tech text-slate-200 flex items-center gap-2">
+          <i class="fa-solid fa-building text-blue-400"></i> ARAŞTIRMA KURUMLARI
+        </h2>
+        <div class="hidden md:flex items-center gap-2 text-xs text-slate-400">
+          <span class="badge"><i class="fa-solid fa-arrow-pointer mr-1 text-blue-300"></i> Kuruma tıkla</span>
+          <span class="badge"><i class="fa-solid fa-user-plus mr-1 text-blue-300"></i> Yerleştir / geri al</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="org-container">
+        <!-- JS fill -->
+      </div>
+    </section>
+
+    <!-- RIGHT: CANDIDATES + ASSISTANT -->
+    <aside class="w-[340px] max-w-[86vw] bg-slate-900/85 border-l border-slate-700/70 flex flex-col z-20 shadow-xl overflow-y-auto backdrop-blur">
+      <div class="p-5">
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="text-xs font-bold text-slate-400 tracking-widest">ADAY HAVUZU</h3>
+          <div class="text-[10px] text-slate-500 font-mono">
+            SEÇİLİ: <span id="selectedName" class="text-slate-200">YOK</span>
+          </div>
+        </div>
+
+        <!-- Assistant switcher (in-content) -->
+        <div class="mt-4 seg" id="assistantSwitch" aria-label="Rehber seçim">
+          <button id="switch-holog" type="button" class="active" onclick="App.setAssistant('holog', {toast:true})">
+            <i class="fa-solid fa-robot mr-2"></i> HOLO-G
+          </button>
+          <button id="switch-deniz" type="button" onclick="App.setAssistant('deniz', {toast:true})">
+            <i class="fa-solid fa-user-astronaut mr-2"></i> DENİZ
+          </button>
+        </div>
+
+        <div class="mt-4 space-y-3" id="candidate-container">
+          <!-- JS fill -->
+        </div>
+      </div>
+
+      <div id="assistant-panel" class="mt-auto p-4 border-t border-slate-800 bg-slate-950/40 hidden">
+        <div class="flex items-start gap-3">
+          <div id="assistantIconWrap" class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-300 flex items-center justify-center shrink-0 border border-blue-500/25">
+            <i id="assistantIcon" class="fa-solid fa-robot"></i>
+          </div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <p id="assistantLabel" class="text-[10px] font-bold text-blue-300 tracking-widest">HOLO-G ANALİZİ</p>
+              <button onclick="App.clearFeedback()" class="text-slate-500 hover:text-slate-200 text-xs transition" title="Kapat">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <p class="text-sm text-slate-200 mt-1 leading-relaxed" id="feedback-text">...</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+<script>
+const Organizations = [
+  { id:'aselsan', name:'ASELSAN', type:'TR',
+    desc:'Türk Silahlı Kuvvetleri için haberleşme, radar ve elektronik sistemler geliştirir.',
+    tags:['Elektronik','Haberleşme','Mühendislik'],
+    mission:'Yeni bir radar prototipinde gürültü/parazit azaltma ve sinyal işleme doğrulaması.' },
+  { id:'mta', name:'MTA', type:'TR',
+    desc:'Maden Tetkik ve Arama. Yer kabuğunu inceler, maden kaynaklarını araştırır.',
+    tags:['Jeofizik','Maden','Yer Bilimleri'],
+    mission:'Saha ölçümleriyle yeraltı yoğunluk farklarını çıkarıp maden yatağı tahmini yapmak.' },
+  { id:'tenmak', name:'TENMAK', type:'TR',
+    desc:'Enerji, Nükleer ve Maden Araştırma Kurumu. Bor/Toryum gibi stratejik elementleri ve nükleer enerjiyi araştırır.',
+    tags:['Nükleer','Enerji','Atom'],
+    mission:'Radyasyon güvenliği ve doz ölçüm protokolü tasarlayıp raporlamak.' },
+  { id:'tua', name:'TUA', type:'TR',
+    desc:'Türkiye Uzay Ajansı. Uzay teknolojileri ve keşifleri üzerine çalışır.',
+    tags:['Uzay','Roket','Astronomi'],
+    mission:'Uydu yörünge planı için temel yörünge mekaniği ve görev gereksinimleri analizi.' },
+  { id:'tubitak', name:'TÜBİTAK', type:'TR',
+    desc:'Bilimsel ve Teknolojik Araştırma Kurumu. Bilim insanlarını destekler, AR-GE yürütür.',
+    tags:['Genel Fizik','AR-GE','Bilim Politikası'],
+    mission:'Disiplinler arası bir AR-GE çağrısı için teknik uygunluk değerlendirmesi yapmak.' },
+  { id:'cern', name:'CERN', type:'Global',
+    desc:'Avrupa Nükleer Araştırma Merkezi. Parçacık hızlandırıcılarla evrenin oluşumunu inceler.',
+    tags:['Parçacık Fiziği','Yüksek Enerji','Atom Altı'],
+    mission:'Dedektör kalibrasyonu ve veri doğrulama: anomali avı ve hata payı analizi.' },
+  { id:'nasa', name:'NASA', type:'Global',
+    desc:'Amerikan Havacılık ve Uzay Dairesi. Uzay araştırmaları ve havacılık teknolojileri geliştirir.',
+    tags:['Astrofizik','Uzay','Mühendislik'],
+    mission:'Uzay aracı sistemlerinde enerji dağıtımı ve güvenilirlik test senaryosu oluşturmak.' },
+  { id:'esa', name:'ESA', type:'Global',
+    desc:'Avrupa Uzay Ajansı. Avrupa’nın uzay programlarını yürütür.',
+    tags:['Uzay','Uydu','Gözlem'],
+    mission:'Yer gözlem uydusu için sensör seçimi ve veri toplama planı tasarlamak.' }
+];
+
+const Candidates = [
+  { id:'cezeri', name:'EL-CEZERİ', title:'Robotik Babası',
+    skills:['Mekanik','Otomasyon','Mühendislik'],
+    target:['aselsan','tubitak'],
+    bio:'Otomatlar ve su saatleri tasarladı; mekanik sistemlerde öncü.' },
+  { id:'tesla', name:'NIKOLA TESLA', title:'Elektrik Dehası',
+    skills:['Elektromanyetizma','Enerji','Kablosuz İletim'],
+    target:['tenmak','aselsan'],
+    bio:'Alternatif akım ve yüksek gerilim sistemleriyle modern elektriğe yön verdi.' },
+  { id:'curie', name:'MARIE CURIE', title:'Radyasyon Uzmanı',
+    skills:['Nükleer Fizik','Radyoaktivite','Kimya'],
+    target:['tenmak','cern'],
+    bio:'Radyoaktivite üzerine çalıştı; iki farklı alanda Nobel alan ilk bilim insanı.' },
+  { id:'einstein', name:'ALBERT EINSTEIN', title:'Teorik Fizikçi',
+    skills:['Görelilik','Kütleçekim','Uzay-Zaman'],
+    target:['cern','nasa','esa','tua'],
+    bio:'Görelilik yaklaşımıyla modern fizik ve kozmolojiye yön verdi.' },
+  { id:'newton', name:'ISAAC NEWTON', title:'Mekanik Ustası',
+    skills:['Kuvvet','Hareket','Optik'],
+    target:['nasa','esa','tua'],
+    bio:'Hareket yasaları ve kütleçekim ile klasik fiziğin temelini kurdu.' },
+  { id:'hazini', name:'EL-HAZİNÎ', title:'Ölçüm Uzmanı',
+    skills:['Hidrostatik','Maden','Terazi'],
+    target:['mta','tubitak'],
+    bio:'Yoğunluk ölçümü ve hassas terazi çalışmalarıyla tanınır.' }
+];
+
+const Assistants = {
+  holog: {
+    id:'holog', name:'HOLO-G', icon:'fa-robot',
+    label:'HOLO-G ANALİZİ',
+    toneClass:'text-blue-300',
+    iconWrapClass:'bg-blue-500/15 text-blue-300 border-blue-500/25',
+    makeOrgNote:(org)=>`Kurum etiketlerine bak: <b>${org.tags.join(', ')}</b>. Bu etiketler adayın becerileriyle örtüşmeli.`,
+    onSuccess:(cand,org)=>`Mükemmel! <b>${cand.name}</b> → <b>${org.name}</b>. Beceri/etiket uyumu: <span class="text-emerald-300 font-bold">${cand.skills[0]}</span> ↔ <span class="text-emerald-300 font-bold">${org.tags[0]}</span>.`,
+    onFail:(cand,org)=>`<span class="text-red-300 font-bold">Uygun değil.</span> <b>${cand.name}</b> ile <b>${org.name}</b> arasında öncelik uyumu zayıf. İpucu: ${org.tags.map(t=>`<span class="badge">#${t}</span>`).join(' ')}`
+  },
+  deniz: {
+    id:'deniz', name:'DENİZ', icon:'fa-user-astronaut',
+    label:'DENİZ // SAHA NOTU',
+    toneClass:'text-amber-300',
+    iconWrapClass:'bg-amber-500/15 text-amber-300 border-amber-500/25',
+    makeOrgNote:(org)=>`Saha görevi: <b>${org.mission}</b> Bu görevi sahada taşıyacak kişi; ölçüm, protokol ve uygulama disiplinine uygun olmalı.`,
+    onSuccess:(cand,org)=>`Onaylandı. <b>${org.name}</b> için saha görevi güvenceye alındı. <b>${cand.name}</b> göreve hazır: “${org.mission}”`,
+    onFail:(cand,org)=>`<span class="text-red-300 font-bold">Saha riski!</span> Bu eşleşme görev kapsamına uymuyor. Görev: “${org.mission}”. <b>${cand.name}</b> yerine, <span class="text-amber-200 font-bold">${App.suggestCandidateName(org.id)}</span> daha uygun olabilir.`
+  }
+};
+
+const App = {
+  assistantId:'holog',
+  placements:{},
+  selectedCandidateId:null,
+  started:false,
+
+  start(){
+    this.started=true;
+    document.getElementById('intro-modal').classList.add('hidden');
+    document.getElementById('scoreMax').innerText = Candidates.length;
+    this.render();
+    this.toast(`Rehber modu: <b>${Assistants[this.assistantId].name}</b>`, {force:true});
+  },
+
+  openIntro(){ document.getElementById('intro-modal').classList.remove('hidden'); },
+
+  setAssistant(id, opts={}){
+    if(!Assistants[id]) return;
+    this.assistantId=id;
+
+    ['holog','deniz'].forEach(k=>{
+      const a=document.getElementById(`seg-${k}`);
+      const b=document.getElementById(`switch-${k}`);
+      if(a) a.classList.toggle('active', k===id);
+      if(b) b.classList.toggle('active', k===id);
+    });
+
+    this.refreshAssistantPanelChrome();
+
+    if(!document.getElementById('org-modal').classList.contains('hidden')){
+      const orgId=document.getElementById('org-modal').dataset.orgId;
+      if(orgId) this.fillOrgModal(orgId);
+    }
+
+    if(opts.toast) this.toast(`Rehber modu değişti: <b>${Assistants[id].name}</b>`);
+  },
+
+  render(){ this.renderOrgs(); this.renderCandidates(); this.updateScore(); },
+
+  renderOrgs(){
+    const container=document.getElementById('org-container');
+    container.innerHTML='';
+
+    Organizations.forEach(org=>{
+      const filledCandId=this.placements[org.id];
+      const filledCand=filledCandId ? Candidates.find(c=>c.id===filledCandId) : null;
+
+      const card=document.createElement('div');
+      card.className=`org-card p-4 rounded-2xl flex flex-col h-44 justify-between fade-in ${filledCand?'filled':''}`;
+      card.dataset.id=org.id;
+
+      card.addEventListener('click',(ev)=>{
+        if(ev.target && ev.target.closest && ev.target.closest('[data-action="remove"]')) return;
+        this.openOrgModal(org.id);
+      });
+
+      card.addEventListener('dragover',(e)=>{ e.preventDefault(); card.classList.add('drag-over'); });
+      card.addEventListener('dragleave',()=> card.classList.remove('drag-over'));
+      card.addEventListener('drop',(e)=> this.handleDrop(e, org.id));
+
+      const typeBadge = org.type==='TR'
+        ? 'bg-red-900/40 text-red-200 border border-red-500/30'
+        : 'bg-blue-900/40 text-blue-200 border border-blue-500/30';
+
+      const slotHtml = filledCand ? `
+        <div class="w-full bg-emerald-900/20 border border-emerald-500/35 rounded-xl p-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-user-check text-emerald-300"></i>
+            <span class="text-sm text-emerald-100 font-bold">${filledCand.name}</span>
+          </div>
+          <button data-action="remove" onclick="App.removePlacement('${org.id}')" class="w-8 h-8 rounded-lg bg-slate-900/40 hover:bg-slate-900/70 border border-slate-700 text-slate-200 transition" title="Geri al">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      ` : `
+        <div class="flex gap-1 flex-wrap mt-2">
+          ${org.tags.map(t=>`<span class="text-[10px] bg-slate-900/40 border border-slate-700/60 px-2 py-0.5 rounded-full text-slate-300">#${t}</span>`).join('')}
+        </div>
+      `;
+
+      card.innerHTML=`
+        <div class="flex justify-between items-start gap-3">
+          <div>
+            <h3 class="font-bold text-white text-lg">${org.name}</h3>
+            <span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full ${typeBadge}">
+              <i class="fa-solid fa-flag"></i> ${org.type}
+            </span>
+          </div>
+          <div class="text-xs text-slate-500"><i class="fa-solid fa-diagram-project"></i></div>
+        </div>
+
+        <p class="text-sm text-slate-300/90 line-clamp-2">${org.desc}</p>
+
+        <div>
+          ${slotHtml}
+          <div class="mt-2 text-[10px] text-slate-500 font-mono flex items-center justify-between">
+            <span><i class="fa-solid fa-circle-dot mr-1 text-cyan-300"></i> Kuruma tıkla: detay</span>
+            <span>${filledCand?'DOLU':'BOŞ'}</span>
+          </div>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  },
+
+  renderCandidates(){
+    const container=document.getElementById('candidate-container');
+    container.innerHTML='';
+
+    const placedIds=new Set(Object.values(this.placements));
+    const remaining=Candidates.filter(c=>!placedIds.has(c.id));
+
+    remaining.forEach(cand=>{
+      const card=document.createElement('div');
+      card.className='candidate-card p-3 rounded-xl flex items-center gap-3';
+      card.draggable=true;
+      card.id=`cand-${cand.id}`;
+
+      card.addEventListener('dragstart',(e)=>{
+        e.dataTransfer.setData('text/plain', cand.id);
+        e.dataTransfer.effectAllowed='move';
+        card.classList.add('opacity-60');
+      });
+      card.addEventListener('dragend',()=> card.classList.remove('opacity-60'));
+
+      card.addEventListener('click',()=>{
+        if(this.selectedCandidateId===cand.id){
+          this.selectedCandidateId=null; this.showSelectedName(null);
+        }else{
+          this.selectedCandidateId=cand.id; this.showSelectedName(cand.name);
+        }
+        this.refreshCandidateSelectionUI();
+        this.toast(this.selectedCandidateId ? `Seçildi: <b>${cand.name}</b>. Şimdi bir kuruma dokun.` : `Seçim kaldırıldı.`);
+      });
+
+      card.innerHTML=`
+        <div class="w-11 h-11 rounded-xl bg-slate-800/70 flex items-center justify-center text-slate-200 font-bold border border-slate-700">
+          ${cand.name.replace(/[^A-ZÇĞİÖŞÜ]/g,'').slice(0,1)}
+        </div>
+        <div class="min-w-0">
+          <h4 class="font-bold text-white text-sm leading-none">${cand.name}</h4>
+          <p class="text-[11px] text-cyan-300 font-bold mt-1">${cand.title}</p>
+          <div class="flex gap-1 mt-2 flex-wrap">
+            ${cand.skills.slice(0,3).map(s=>`<span class="text-[10px] bg-slate-900/40 border border-slate-700/60 px-2 py-0.5 rounded-full text-slate-200">${s}</span>`).join('')}
+          </div>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    if(remaining.length===0){ this.selectedCandidateId=null; this.showSelectedName(null); }
+    this.refreshCandidateSelectionUI();
+  },
+
+  refreshCandidateSelectionUI(){
+    document.querySelectorAll('.candidate-card').forEach(el=>{
+      const id=el.id.replace('cand-','');
+      el.classList.toggle('selected', id===this.selectedCandidateId);
+    });
+  },
+
+  showSelectedName(name){
+    document.getElementById('selectedName').textContent = name ? name : 'YOK';
+  },
+
+  handleDrop(e, orgId){
+    e.preventDefault();
+    const card=document.querySelector(`.org-card[data-id="${orgId}"]`);
+    if(card) card.classList.remove('drag-over');
+    const candId=e.dataTransfer.getData('text/plain');
+    this.tryPlaceCandidate(candId, orgId, {source:'drag'});
+  },
+
+  tryPlaceCandidate(candId, orgId, meta={}){
+    const candidate=Candidates.find(c=>c.id===candId);
+    const org=Organizations.find(o=>o.id===orgId);
+    if(!candidate||!org){ this.toast(`<span class="text-red-300 font-bold">Hata:</span> Aday veya kurum bulunamadı.`); return; }
+
+    if(this.placements[orgId]){
+      this.failShake(orgId);
+      this.showAssistantMessage(`<span class="text-red-300 font-bold">Bu kurum zaten dolu.</span> Önce mevcut yerleşimi geri al (X).`);
+      return;
+    }
+
+    if(Object.values(this.placements).includes(candidate.id)){
+      this.showAssistantMessage(`<span class="text-red-300 font-bold">Bu aday zaten yerleştirilmiş.</span> Başka aday seç.`);
+      return;
+    }
+
+    if(candidate.target.includes(orgId)){
+      this.place(candidate, org);
+      this.showAssistantMessage(Assistants[this.assistantId].onSuccess(candidate, org));
+    }else{
+      this.failShake(orgId);
+      this.showAssistantMessage(Assistants[this.assistantId].onFail(candidate, org));
+    }
+
+    if(meta.source==='tap'){ this.selectedCandidateId=null; this.showSelectedName(null); }
+    this.refreshCandidateSelectionUI();
+  },
+
+  place(candidate, org){
+    this.placements[org.id]=candidate.id;
+    this.render();
+    this.toast(`Yerleştirildi: <b>${candidate.name}</b> → <b>${org.name}</b>`);
+    this.checkWin();
+  },
+
+  removePlacement(orgId){
+    const candId=this.placements[orgId];
+    if(!candId) return;
+    delete this.placements[orgId];
+    this.render();
+    const cand=Candidates.find(c=>c.id===candId);
+    const org=Organizations.find(o=>o.id===orgId);
+    this.toast(`Geri alındı: <b>${cand?cand.name:candId}</b> ← <b>${org?org.name:orgId}</b>`);
+  },
+
+  updateScore(){ document.getElementById('score').innerText = Object.keys(this.placements).length; },
+
+  checkWin(){
+    if(Object.keys(this.placements).length===Candidates.length){
+      setTimeout(()=> document.getElementById('success-modal').classList.remove('hidden'), 700);
+    }
+  },
+
+  showAssistantMessage(html){
+    document.getElementById('assistant-panel').classList.remove('hidden');
+    document.getElementById('feedback-text').innerHTML = html;
+    this.refreshAssistantPanelChrome();
+  },
+
+  refreshAssistantPanelChrome(){
+    const a=Assistants[this.assistantId];
+    const wrap=document.getElementById('assistantIconWrap');
+    const icon=document.getElementById('assistantIcon');
+    const label=document.getElementById('assistantLabel');
+    wrap.className=`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${a.iconWrapClass}`;
+    icon.className=`fa-solid ${a.icon}`;
+    label.textContent=a.label;
+    label.className=`text-[10px] font-bold tracking-widest ${a.toneClass}`;
+  },
+
+  clearFeedback(){ document.getElementById('assistant-panel').classList.add('hidden'); },
+
+  failShake(orgId){
+    const el=document.querySelector(`.org-card[data-id="${orgId}"]`);
+    if(!el) return;
+    el.classList.add('shake');
+    setTimeout(()=> el.classList.remove('shake'), 380);
+  },
+
+  openOrgModal(orgId){
+    const modal=document.getElementById('org-modal');
+    modal.dataset.orgId=orgId;
+    this.fillOrgModal(orgId);
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  },
+
+  fillOrgModal(orgId){
+    const org=Organizations.find(o=>o.id===orgId);
+    if(!org) return;
+
+    document.getElementById('orgModalName').textContent=org.name;
+    document.getElementById('orgModalType').textContent=`TÜR: ${org.type} • ID: ${org.id}`;
+    document.getElementById('orgModalDesc').textContent=org.desc;
+    document.getElementById('orgModalTags').innerHTML = org.tags.map(t=>`<span class="badge">#${t}</span>`).join('');
+    document.getElementById('orgModalMission').textContent=org.mission;
+
+    const a=Assistants[this.assistantId];
+    document.getElementById('orgModalGuideIcon').className=`fa-solid ${a.icon}`;
+    document.getElementById('orgModalGuideTitle').textContent=`${a.name} NOTU`;
+    const guide=document.getElementById('orgModalGuideText');
+    guide.innerHTML=a.makeOrgNote(org);
+
+    const suggestion=this.suggestCandidatesForOrg(orgId);
+    if(suggestion.length){
+      guide.innerHTML += `<div class="mt-2 text-xs text-slate-300">Önerilen aday(lar): ${suggestion.map(n=>`<b>${n}</b>`).join(', ')}</div>`;
+    }
+  },
+
+  closeOrgModal(){
+    const modal=document.getElementById('org-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  },
+
+  flashAssistantSwitcher(){
+    const el=document.getElementById('assistantSwitch');
+    el.classList.add('ring-2','ring-cyan-400/50');
+    setTimeout(()=> el.classList.remove('ring-2','ring-cyan-400/50'), 900);
+  },
+
+  suggestCandidatesForOrg(orgId){
+    const placedIds=new Set(Object.values(this.placements));
+    return Candidates.filter(c=>!placedIds.has(c.id) && c.target.includes(orgId)).map(c=>c.name);
+  },
+
+  suggestCandidateName(orgId){
+    const list=this.suggestCandidatesForOrg(orgId);
+    return list.length ? list[0] : 'uygun aday';
+  },
+
+  toast(msg, opts={}){
+    if(!this.started && !opts.force) return;
+    this.showAssistantMessage(msg);
+  }
+};
+
+// Tap-to-place: click on org to place selected candidate
+document.addEventListener('click',(e)=>{
+  const orgCard=e.target.closest ? e.target.closest('.org-card') : null;
+  if(!orgCard) return;
+  const orgId=orgCard.dataset.id;
+  if(!orgId) return;
+
+  if(App.selectedCandidateId){
+    e.stopPropagation();
+    e.preventDefault();
+    App.tryPlaceCandidate(App.selectedCandidateId, orgId, {source:'tap'});
+  }
+});
+
+// Close org modal on backdrop click
+document.getElementById('org-modal').addEventListener('click',(e)=>{
+  if(e.target.id==='org-modal') App.closeOrgModal();
+});
+</script>
+</body>
+</html>

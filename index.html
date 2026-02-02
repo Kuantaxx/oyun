@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TYMM 9.SINIF FİZİK</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            tech: ['Orbitron', 'sans-serif'],
+            mono: ['Share Tech Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+            body: ['Inter', 'system-ui', 'Segoe UI', 'sans-serif'],
+          },
+          colors: {
+            cyber: {
+              black: '#050505',
+              dark: '#0a0f14',
+              panel: '#11161d',
+              cyan: '#00f3ff',
+              green: '#0aff0a',
+              red: '#ff2a2a',
+              purple: '#bd00ff',
+              orange: '#ff9e00',
+              dim: 'rgba(0, 243, 255, 0.1)'
+            }
+          },
+          boxShadow: {
+            'neon-cyan': '0 0 10px rgba(0, 243, 255, 0.5), 0 0 20px rgba(0, 243, 255, 0.3)',
+            'neon-orange': '0 0 10px rgba(255, 158, 0, 0.5), 0 0 20px rgba(255, 158, 0, 0.3)',
+            'neon-red': '0 0 10px rgba(255, 42, 42, 0.5), 0 0 20px rgba(255, 42, 42, 0.3)',
+          },
+          animation: {
+            'scan': 'scan 4s linear infinite',
+            'spin-slow': 'spin 3s linear infinite',
+          },
+          keyframes: {
+            scan: {
+              '0%': { backgroundPosition: '0 -100vh' },
+              '100%': { backgroundPosition: '0 100vh' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body{
+      background-color:#050505;
+      background-image:
+        linear-gradient(rgba(0,243,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,243,255,.03) 1px, transparent 1px);
+      background-size:30px 30px;
+      font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+      color:rgba(226,232,240,.95);
+      overflow:hidden;margin:0;
+    }
+
+    .scanlines{
+      position:fixed;top:0;left:0;width:100%;height:100%;
+      background:linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,.1) 50%, rgba(0,0,0,.1));
+      background-size:100% 4px;pointer-events:none;z-index:999;opacity:.3;
+    }
+    .active-scanline{
+      position:absolute;top:0;left:0;width:100%;height:2px;
+      background:rgba(0,243,255,.3);box-shadow:0 0 10px rgba(0,243,255,.5);
+      animation:scan 3s linear infinite;pointer-events:none;z-index:5;
+    }
+
+    .tech-border{
+      border:1px solid rgba(0,243,255,.3);
+      position:relative;background:rgba(17,22,29,.82);
+    }
+    .tech-border::before{content:'';position:absolute;top:-1px;left:-1px;width:10px;height:10px;border-top:2px solid #00f3ff;border-left:2px solid #00f3ff;}
+    .tech-border::after{content:'';position:absolute;bottom:-1px;right:-1px;width:10px;height:10px;border-bottom:2px solid #00f3ff;border-right:2px solid #00f3ff;}
+
+    .tech-border-orange{border-color:rgba(255,158,0,.35);}
+    .tech-border-orange::before{border-color:#ff9e00;}
+    .tech-border-orange::after{border-color:#ff9e00;}
+
+    .cyber-btn{
+      clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+      transition:all .2s;text-transform:uppercase;letter-spacing:1px;
+    }
+    .cyber-btn:hover{background-color:rgba(0,243,255,.15);text-shadow:0 0 8px #00f3ff;transform:translateX(5px);}
+    .cyber-btn.active{background-color:#00f3ff;color:#000;box-shadow:0 0 15px #00f3ff;font-weight:bold;}
+
+    .cyber-header-btn{background:linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 100%);transition:all .3s ease;}
+    .cyber-header-btn:hover{padding-left:1.25rem;background:linear-gradient(90deg, rgba(255,255,255,.06) 0%, rgba(0,0,0,0) 100%);}
+
+    /* ✅ Canvas artık header/menünün ALTINDA (klik engellenmez) */
+    #drawing-canvas{
+      position:fixed;top:0;left:0;width:100%;height:100%;
+      z-index:8200; pointer-events:none; cursor:crosshair; touch-action:none;
+    }
+
+    /* Tool strip */
+    #teacher-toolbox{
+      display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:12px;
+      background:rgba(0,0,0,.55);border:1px solid rgba(0,243,255,.22);backdrop-filter:blur(8px);
+    }
+    #teacher-toolbox .tool-btn{
+      width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+      border-radius:10px;border:1px solid rgba(0,243,255,.20);background:rgba(0,0,0,.45);
+      transition:transform .15s ease, background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    #teacher-toolbox .tool-btn:hover{
+      transform:translateY(-1px);background:rgba(0,243,255,.10);border-color:rgba(0,243,255,.40);
+    }
+    #teacher-toolbox .tool-btn.active{
+      background:rgba(0,243,255,.95);color:#000 !important;border-color:rgba(0,243,255,.95);
+      box-shadow:0 0 12px rgba(0,243,255,.45);
+    }
+
+    /* Stopwatch panel */
+    #stopwatch-panel{
+      position:fixed;top:92px;right:16px;z-index:8700;cursor:default;
+    }
+
+    /* Details */
+    summary { list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+
+    ::-webkit-scrollbar{width:6px;}
+    ::-webkit-scrollbar-track{background:#000;}
+    ::-webkit-scrollbar-thumb{background:#00f3ff;border-radius:8px;}
+
+    .rotate-180{transform:rotate(180deg);}
+    .blink{animation:blinker 1.5s linear infinite;}
+    @keyframes blinker{50%{opacity:0;}}
+
+    /* ✅ Küçük yardımcı: hızlı giriş butonu */
+    .quick-login-btn{
+      border:1px solid rgba(0,243,255,.28);
+      background:rgba(0,0,0,.45);
+      transition:transform .15s ease, background .15s ease, border-color .15s ease;
+    }
+    .quick-login-btn:hover{
+      transform:translateY(-1px);
+      background:rgba(0,243,255,.08);
+      border-color:rgba(0,243,255,.45);
+    }
+  </style>
+</head>
+
+<body class="h-screen flex flex-col relative font-body">
+  <div class="scanlines"></div>
+  <canvas id="drawing-canvas"></canvas>
+
+  <!-- ✅ Not Sayfası (Boş sayfa) Modal -->
+  <div id="note-modal" class="fixed inset-0 z-[8750] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="tech-border w-full max-w-3xl relative">
+      <div class="absolute -top-3 left-4 px-3 py-1 text-[10px] font-mono bg-black border border-cyber-cyan/40 text-cyber-cyan tracking-widest">
+        NOT SAYFASI // BOŞ SAYFA
+      </div>
+
+      <div class="p-5 md:p-6">
+        <div class="flex items-center justify-between gap-3 mb-4">
+          <div>
+            <div class="font-tech text-lg text-white tracking-widest">HIZLI NOTLAR</div>
+            <div class="text-xs text-gray-400 font-mono">İstersen kısa notlar / ölçüm değerleri / sonuç yorumu yaz.</div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="clearNotes()"
+              class="px-3 py-2 text-xs font-mono border border-cyber-red/40 text-cyber-red hover:bg-red-900/20 transition">
+              TEMİZLE
+            </button>
+            <button onclick="toggleNotes()"
+              class="px-3 py-2 text-xs font-mono border border-cyber-cyan/40 text-cyber-cyan hover:bg-cyber-cyan/10 transition">
+              KAPAT
+            </button>
+          </div>
+        </div>
+
+        <textarea id="note-area"
+          class="w-full h-[50vh] md:h-[55vh] resize-none bg-black/70 text-gray-200 font-mono text-sm p-4 border border-cyber-cyan/25 focus:outline-none focus:border-cyber-cyan/60"
+          placeholder="Buraya notlarını yaz... (örn. ρ=1000, h=0.8m, P=ρgh=...)"></textarea>
+
+        <div class="mt-3 text-[10px] text-gray-500 font-mono flex items-center justify-between">
+          <span>İpucu: Notlar tarayıcıda saklanır (localStorage).</span>
+          <span class="text-cyber-cyan/70">TYMM-ÇEKİRDEK UI</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ Geliştirilmiş Intro Modal (Öğrenci / Misafir + Son Giriş Tek Tık) -->
+  <div id="main-intro-modal" class="fixed inset-0 z-[9000] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 hidden">
+    <div class="tech-border w-full max-w-xl p-0 relative overflow-hidden">
+      <div class="absolute top-0 right-0 p-2 text-xs text-cyber-red animate-pulse font-mono">GÜVENLİK KONTROL: GEREKLİ</div>
+
+      <!-- üst şerit -->
+      <div class="px-6 pt-7 pb-4 border-b border-cyber-cyan/20 bg-black/40">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full border border-cyber-cyan/50 bg-cyber-cyan/10 flex items-center justify-center shadow-neon-cyan">
+            <i class="fa-solid fa-fingerprint text-xl text-cyber-cyan"></i>
+          </div>
+          <div class="flex-1">
+            <h2 class="font-tech text-2xl tracking-widest text-white leading-none">KİMLİK DOĞRULAMA</h2>
+            <p class="text-cyber-cyan text-[11px] mt-1 uppercase font-mono">TYMM 9.Sınıf Fizik Lab v.2.0.26</p>
+          </div>
+        </div>
+
+        <!-- mod seçici -->
+        <div class="mt-5 flex items-center gap-2">
+          <button id="auth-tab-student"
+                  onclick="setAuthMode('student')"
+                  class="cyber-btn px-4 py-2 text-xs font-mono border border-cyber-cyan/45 text-cyber-cyan bg-cyber-cyan/10 hover:bg-cyber-cyan hover:text-black">
+            ÖĞRENCİ
+          </button>
+          <button id="auth-tab-guest"
+                  onclick="setAuthMode('guest')"
+                  class="cyber-btn px-4 py-2 text-xs font-mono border border-gray-600/50 text-gray-200 bg-black/40 hover:bg-white/5">
+            MİSAFİR
+          </button>
+
+          <div class="ml-auto text-[10px] text-gray-400 font-mono">
+            <span class="text-cyber-cyan/80">Not:</span> Bilgiler sadece cihazda saklanır.
+          </div>
+        </div>
+      </div>
+
+      <!-- içerik -->
+      <div class="p-6">
+        <!-- hızlı giriş -->
+        <div id="quick-login-wrap" class="hidden mb-4 border border-cyber-cyan/20 bg-black/40 p-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[10px] font-mono text-gray-500">
+              SON GİRİŞ // <span class="text-cyber-cyan/80">TEK TIK</span>
+            </div>
+            <button onclick="forgetLastProfile()" class="text-[10px] font-mono text-gray-400 hover:text-cyber-red transition">
+              SİL
+            </button>
+          </div>
+          <button id="btn-quick-login" onclick="quickLogin()"
+                  class="quick-login-btn w-full mt-2 px-3 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-md border border-cyber-cyan/30 bg-cyber-cyan/10 flex items-center justify-center">
+                <i class="fa-solid fa-bolt text-cyber-cyan"></i>
+              </div>
+              <div class="text-left">
+                <div id="quick-login-label" class="font-mono text-sm text-gray-200">—</div>
+                <div id="quick-login-sub" class="font-mono text-[10px] text-gray-500">Tek tıkla giriş yap</div>
+              </div>
+            </div>
+            <div class="text-cyber-cyan/70 font-mono text-[10px] flex items-center gap-2">
+              GİR <i class="fa-solid fa-arrow-right"></i>
+            </div>
+          </button>
+        </div>
+
+        <!-- hata / uyarı -->
+        <div id="auth-error" class="hidden mb-4 border border-cyber-red/40 bg-red-950/20 text-cyber-red font-mono text-xs p-3">
+          HATA
+        </div>
+
+        <!-- Öğrenci formu -->
+        <div id="auth-student-form" class="space-y-4 font-mono">
+          <div>
+            <label class="text-xs text-gray-500 block mb-1">AD-SOYAD <span class="text-cyber-red">*</span></label>
+            <input type="text" id="inputName" autocomplete="off"
+                   class="w-full bg-black border border-cyber-cyan/45 p-3 text-white focus:outline-none focus:border-cyber-cyan focus:shadow-neon-cyan placeholder-gray-700"
+                   placeholder="İsim giriniz...">
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-gray-500 block mb-1">SINIF-ŞUBE <span class="text-cyber-red">*</span></label>
+              <input type="text" id="inputClass" autocomplete="off"
+                     class="w-full bg-black border border-cyber-cyan/45 p-3 text-white focus:outline-none focus:border-cyber-cyan placeholder-gray-700"
+                     placeholder="9/A">
+              <div class="mt-1 text-[10px] text-gray-500">Örn: 9/A, 9-B</div>
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 block mb-1">NUMARA</label>
+              <input type="text" id="inputNo" inputmode="numeric" autocomplete="off"
+                     class="w-full bg-black border border-cyber-cyan/45 p-3 text-white focus:outline-none focus:border-cyber-cyan placeholder-gray-700"
+                     placeholder="000">
+              <div class="mt-1 text-[10px] text-gray-500">Sadece rakam (1-4 hane)</div>
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs text-gray-500 block mb-1">OKUL</label>
+            <input type="text" id="inputSchool" autocomplete="off"
+                   class="w-full bg-black border border-cyber-cyan/45 p-3 text-white focus:outline-none focus:border-cyber-cyan placeholder-gray-700"
+                   placeholder="Okul adı (opsiyonel)">
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-2">
+            <button onclick="setAuthMode('guest')"
+                    class="px-3 py-2 text-xs font-mono border border-gray-600/50 text-gray-200 hover:bg-white/5 transition">
+              MİSAFİR MODU
+            </button>
+
+            <button onclick="saveStudentInfo()"
+                    class="cyber-btn px-5 py-3 bg-cyber-cyan/20 border border-cyber-cyan text-cyber-cyan hover:bg-cyber-cyan hover:text-black font-bold text-sm tracking-widest">
+              ERİŞİM AÇ
+            </button>
+          </div>
+        </div>
+
+        <!-- Misafir paneli -->
+        <div id="auth-guest-panel" class="hidden font-mono">
+          <div class="border border-cyber-cyan/20 bg-black/40 p-4 text-sm text-gray-200 leading-relaxed">
+            <div class="text-[11px] text-gray-500 mb-2">MİSAFİR MODU</div>
+            <ul class="space-y-2">
+              <li class="flex gap-2"><span class="text-cyber-cyan">•</span>İsim/sınıf girmeden portala girilir.</li>
+              <li class="flex gap-2"><span class="text-cyber-cyan">•</span>Başlıkta “MİSAFİR” görünür.</li>
+              <li class="flex gap-2"><span class="text-cyber-cyan">•</span>İstersen sonra ÇIKIŞ → tekrar giriş yapabilirsin.</li>
+            </ul>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-4">
+            <button onclick="setAuthMode('student')"
+                    class="px-3 py-2 text-xs font-mono border border-cyber-cyan/35 text-cyber-cyan hover:bg-cyber-cyan/10 transition">
+              ÖĞRENCİ GİRİŞİNE DÖN
+            </button>
+            <button onclick="guestLogin()"
+                    class="cyber-btn px-5 py-3 bg-cyber-cyan/20 border border-cyber-cyan text-cyber-cyan hover:bg-cyber-cyan hover:text-black font-bold text-sm tracking-widest">
+              MİSAFİR GİRİŞ
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- alt bilgi -->
+      <div class="px-6 pb-5 pt-3 border-t border-cyber-cyan/15 bg-black/30">
+        <div class="text-[10px] text-gray-500 font-mono flex items-center justify-between">
+          <span>İpucu: Enter → giriş, ESC → not/kalem kapatır.</span>
+          <span class="text-cyber-cyan/70">TYMM-ÇEKİRDEK UI</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ Header z-index yükseltildi (canvas üstünde) -->
+  <header class="h-16 border-b border-cyber-cyan/30 flex items-center justify-between px-6 bg-cyber-panel z-[8600] shrink-0 relative">
+    <div class="flex items-center gap-4">
+      <i class="fa-solid fa-cube text-2xl text-cyber-green animate-spin-slow"></i>
+      <div>
+        <h1 class="font-tech text-xl text-white tracking-widest">9.SINIF FİZİK</h1>
+        <div class="flex items-center gap-2 text-[10px] text-cyber-green font-mono">
+          <span class="w-2 h-2 rounded-full bg-green-500 blink"></span>
+          ÇEVRİMİÇİ
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-6">
+      <!-- ✅ Kullanıcı alanı + okul mini kart -->
+      <div class="hidden md:flex flex-col items-end text-xs font-mono">
+        <span id="header-name" class="text-cyber-cyan/80">BİLİNMEYEN KULLANICI</span>
+        <span id="header-role" class="text-[10px] text-gray-400">SEVİYE 9 PERSONELİ</span>
+
+        <!-- okul mini kart -->
+        <div id="header-school-card" class="hidden mt-1 items-center gap-2 px-2 py-1 border border-cyber-cyan/20 bg-black/40 rounded-md">
+          <div class="w-6 h-6 rounded border border-cyber-cyan/25 bg-cyber-cyan/10 flex items-center justify-center">
+            <i class="fa-solid fa-school-flag text-[12px] text-cyber-cyan/80"></i>
+          </div>
+          <div class="leading-tight text-right">
+            <div class="text-[9px] text-gray-500 font-mono">OKUL</div>
+            <div id="header-school" class="text-[10px] text-gray-200 font-mono max-w-[260px] truncate">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-10 h-10 border border-cyber-cyan/50 flex items-center justify-center bg-cyber-cyan/10">
+        <i class="fa-solid fa-user-astronaut text-xl text-cyber-cyan"></i>
+      </div>
+
+      <!-- ✅ logout iyileştirildi -->
+      <button onclick="logout()"
+              class="text-red-500 hover:text-red-400 text-xs uppercase border border-red-900 px-2 py-1 hover:bg-red-900/20 transition font-mono">
+        ÇIKIŞ
+      </button>
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden relative">
+
+    <!-- ✅ Sidebar z-index yükseltildi (canvas üstünde) -->
+    <aside id="sidebar"
+      class="w-80 md:w-80 bg-gradient-to-b from-cyber-dark via-black/80 to-cyber-dark
+             border-r border-cyber-cyan/35 shadow-[inset_-1px_0_0_rgba(0,243,255,0.12)]
+             flex flex-col z-[8500] transform -translate-x-full md:translate-x-0 transition-transform duration-300 absolute md:relative h-full">
+      <div class="p-5 border-b border-cyber-cyan/25">
+        <div class="relative">
+          <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-cyber-cyan/60 text-sm"></i>
+          <input type="text" id="searchInput" onkeyup="filterMenu()" placeholder="VERİ ARA..."
+                 class="w-full bg-black/70 border border-cyber-cyan/35 py-2.5 pl-9 text-sm text-white focus:outline-none focus:border-cyber-cyan placeholder-gray-500 font-mono rounded-md">
+        </div>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto p-5 space-y-4 pb-10 font-mono">
+        <div>
+          <button onclick="toggleGroup('unit1')" class="cyber-header-btn w-full flex items-center justify-between p-3.5 border-l-4 border-cyber-green bg-gradient-to-r from-cyber-green/12 to-transparent group cursor-pointer rounded-sm">
+            <span class="text-sm text-cyber-green font-bold uppercase tracking-wider group-hover:text-white transition-colors">01 // FİZİK BİLİMİ</span>
+            <i id="arrow-unit1" class="fa-solid fa-chevron-down text-cyber-green text-xs transition-transform duration-300"></i>
+          </button>
+          <div id="unit1" class="hidden flex-col gap-2 mt-3 pl-2 border-l border-cyber-green/25 ml-1">
+            <button onclick="loadModule('modul15.html', this, 'Bilim Tarihi')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-green hover:text-cyber-green bg-black/55 rounded-sm"> > BİLİM TARİHİ </button>
+            <button onclick="loadModule('modul16.html', this, 'Kariyer Merkezi')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-green hover:text-cyber-green bg-black/55 rounded-sm"> > KARİYER MODÜLÜ </button>
+            <button onclick="loadModule('modul17.html', this, 'Alt Dallar')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-green hover:text-cyber-green bg-black/55 rounded-sm"> > ALT DALLAR </button>
+          </div>
+        </div>
+
+        <div>
+          <button onclick="toggleGroup('unit2')" class="cyber-header-btn w-full flex items-center justify-between p-3.5 border-l-4 border-cyber-cyan bg-gradient-to-r from-cyber-cyan/12 to-transparent group cursor-pointer rounded-sm">
+            <span class="text-sm text-cyber-cyan font-bold uppercase tracking-wider group-hover:text-white transition-colors">02 // KUVVET & HAREKET</span>
+            <i id="arrow-unit2" class="fa-solid fa-chevron-down text-cyber-cyan text-xs transition-transform duration-300"></i>
+          </button>
+          <div id="unit2" class="hidden flex-col gap-2 mt-3 pl-2 border-l border-cyber-cyan/25 ml-1">
+            <button onclick="loadModule('modul18.html', this, 'Vektörler')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-cyan hover:text-cyber-cyan bg-black/55 rounded-sm"> > VEKTÖRLER </button>
+            <button onclick="loadModule('modul7.html', this, 'Hız ve Sürat')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-cyan hover:text-cyber-cyan bg-black/55 rounded-sm"> > HIZ VE SÜRAT </button>
+            <button onclick="loadModule('modul20.html', this, 'Hareket Türleri')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-cyan hover:text-cyber-cyan bg-black/55 rounded-sm"> > HAREKET TÜRLERİ </button>
+            <button onclick="loadModule('modul5.html', this, 'Dinamik')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-cyan hover:text-cyber-cyan bg-black/55 rounded-sm"> > ROBOT HAREKETİ </button>
+            <button onclick="loadModule('modul19.html', this, 'Temel Kuvvetler')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-cyan hover:text-cyber-cyan bg-black/55 rounded-sm"> > TEMEL KUVVETLER </button>
+          </div>
+        </div>
+
+        <div>
+          <button onclick="toggleGroup('unit3')" class="cyber-header-btn w-full flex items-center justify-between p-3.5 border-l-4 border-cyber-orange bg-gradient-to-r from-cyber-orange/12 to-transparent group cursor-pointer rounded-sm">
+            <span class="text-sm text-cyber-orange font-bold uppercase tracking-wider group-hover:text-white transition-colors">03 // AKIŞKANLAR</span>
+            <i id="arrow-unit3" class="fa-solid fa-chevron-down text-cyber-orange text-xs transition-transform duration-300"></i>
+          </button>
+          <div id="unit3" class="hidden flex-col gap-2 mt-3 pl-2 border-l border-cyber-orange/25 ml-1">
+            <button onclick="loadModule('modul12.html', this, 'Sıvı Basıncı')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-orange hover:text-cyber-orange bg-black/55 rounded-sm"> > SIVI BASINCI </button>
+            <button onclick="loadModule('modul13.html', this, 'Pascal Prensibi')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-orange hover:text-cyber-orange bg-black/55 rounded-sm"> > PASCAL PRENSİBİ </button>
+            <button onclick="loadModule('modul11.html', this, 'MİLDEN Projesi')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-orange hover:text-cyber-orange bg-black/55 rounded-sm"> > MİLDEN PROJESİ(K.K) </button>
+            <button onclick="loadModule('modul6.html', this, 'Bernoulli')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-orange hover:text-cyber-orange bg-black/55 rounded-sm"> > BERNOULLI İLKESİ </button>
+          </div>
+        </div>
+
+        <div>
+          <button onclick="toggleGroup('unit4')" class="cyber-header-btn w-full flex items-center justify-between p-3.5 border-l-4 border-cyber-purple bg-gradient-to-r from-cyber-purple/12 to-transparent group cursor-pointer rounded-sm">
+            <span class="text-sm text-cyber-purple font-bold uppercase tracking-wider group-hover:text-white transition-colors">04 // ENERJİ & ISI</span>
+            <i id="arrow-unit4" class="fa-solid fa-chevron-down text-cyber-purple text-xs transition-transform duration-300"></i>
+          </button>
+          <div id="unit4" class="hidden flex-col gap-2 mt-3 pl-2 border-l border-cyber-purple/25 ml-1">
+            <button onclick="loadModule('modul3.html', this, 'İş ve Güç')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-purple hover:text-cyber-purple bg-black/55 rounded-sm"> > İŞ VE GÜÇ </button>
+            <button onclick="loadModule('modul14.html', this, 'Enerji Dönüşümü')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-purple hover:text-cyber-purple bg-black/55 rounded-sm"> > ENERJİ DÖNÜŞÜMÜ </button>
+            <button onclick="loadModule('modul2.html', this, 'Enerji Korunumu')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-purple hover:text-cyber-purple bg-black/55 rounded-sm"> > ENERJİ KORUNUMU </button>
+            <div class="h-px bg-cyber-purple/25 my-1"></div>
+            <button onclick="loadModule('modul1.html', this, 'Isı ve Sıcaklık')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-purple hover:text-cyber-purple bg-black/55 rounded-sm"> > ISI VE SICAKLIK </button>
+            <button onclick="loadModule('modul8.html', this, 'Isıl Denge')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-purple hover:text-cyber-purple bg-black/55 rounded-sm"> > ISIL DENGE </button>
+            <button onclick="loadModule('modul9.html', this, 'İletim Hızı')" class="cyber-btn menu-btn text-left p-3 pl-4 text-sm text-gray-200 font-semibold border-l-2 border-transparent hover:border-cyber-purple hover:text-cyber-purple bg-black/55 rounded-sm"> > İLETİM HIZI </button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="p-2.5 text-[11px] text-center text-gray-500 border-t border-cyber-cyan/20 font-mono">
+        SİSTEM DURUMU: NORMAL
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="flex-1 flex flex-col relative bg-[#050505] p-2 md:p-6 overflow-hidden">
+      <div class="flex items-center justify-between mb-4 pl-4 pr-4">
+        <h2 id="page-title" class="font-tech text-xl md:text-2xl text-white tracking-widest border-b-2 border-cyber-cyan pb-1 inline-block">ANA KONTROL</h2>
+
+        <div class="flex items-center gap-2 relative z-[8600]">
+          <div id="teacher-toolbox" aria-label="Öğretmen Araç Şeridi">
+            <button id="btn-draw" onclick="toggleDrawing()" class="tool-btn text-cyber-cyan" title="Çizim Modu">
+              <i class="fa-solid fa-pen-nib"></i>
+            </button>
+
+            <button id="btn-note" onclick="toggleNotes()" class="tool-btn text-cyber-cyan" title="Not Sayfası">
+              <i class="fa-solid fa-file-lines"></i>
+            </button>
+
+            <button onclick="toggleStopwatch()" class="tool-btn text-cyber-green" title="Kronometre"><i class="fa-solid fa-stopwatch"></i></button>
+            <button onclick="takeScreenshot()" class="tool-btn text-cyber-orange" title="Fotoğraf Çek"><i class="fa-solid fa-camera"></i></button>
+            <button onclick="clearCanvas()" class="tool-btn text-cyber-red" title="Çizimi Temizle"><i class="fa-solid fa-trash"></i></button>
+          </div>
+
+          <button onclick="toggleFullscreen()" class="px-3 py-1 border border-cyber-cyan/30 text-xs hover:bg-cyber-cyan/20 transition text-cyber-cyan flex items-center gap-2 font-mono">
+            <i class="fa-solid fa-expand"></i> <span class="hidden sm:inline">TAM EKRAN</span>
+          </button>
+          <button onclick="showHome()" class="px-3 py-1 border border-cyber-cyan/30 text-xs hover:bg-cyber-cyan/20 transition flex items-center gap-2 text-gray-200 font-mono">
+            <i class="fa-solid fa-house"></i> <span class="hidden sm:inline">ANA EKRAN</span>
+          </button>
+          <button onclick="toggleSidebar()" class="md:hidden px-3 py-1 border border-cyber-cyan/30 text-xs hover:bg-cyber-cyan/20 transition text-gray-200 font-mono">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 tech-border overflow-hidden bg-black/50 flex flex-col relative min-h-0">
+        <div class="active-scanline"></div>
+
+        <div id="stopwatch-panel" class="hidden p-4 bg-black border border-cyber-green shadow-neon-cyan rounded-lg font-mono text-center w-48">
+          <div class="flex items-center justify-between mb-2 text-[10px] text-cyber-green/80 select-none">
+            <span>KRONOMETRE</span><span id="sw-drag" class="text-gray-500 cursor-move">SÜRÜKLE</span>
+          </div>
+          <div id="sw-time" class="text-2xl text-cyber-green font-bold mb-3">00:00.00</div>
+          <div class="flex gap-2 justify-center">
+            <button onclick="startStopSW()" class="text-[10px] px-2 py-1 border border-cyber-green text-cyber-green hover:bg-cyber-green hover:text-black">BAŞLAT</button>
+            <button onclick="resetSW()" class="text-[10px] px-2 py-1 border border-red-500 text-red-500 hover:bg-red-500 hover:text-black">SIFIRLA</button>
+          </div>
+        </div>
+
+        <!-- Welcome -->
+        <div id="welcome-screen" class="absolute inset-0 flex flex-col min-h-0">
+          <div class="shrink-0 px-4 md:px-8 pt-5 md:pt-7">
+            <div class="max-w-6xl mx-auto">
+              <div class="flex items-center justify-between gap-4 flex-wrap">
+                <h2 class="font-tech text-xl md:text-2xl text-white tracking-[0.2em] border-b border-cyber-cyan/30 pb-2 inline-block">
+                  SİSTEM BRİFİNGİ // HAZIR
+                </h2>
+                <div class="text-xs font-mono text-gray-400 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-cyber-green"></span>
+                  <span>Başlamak için modül seçin</span>
+                </div>
+              </div>
+              <p class="mt-3 text-sm text-gray-300/90 leading-relaxed max-w-3xl">
+                Soldan modül seç → kontrol/ölçüm → sonucu yorumla. Kartlarda “DETAY” açarak daha fazlasını okuyabilirsin.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex-1 min-h-0 overflow-y-auto px-4 md:px-8 py-5">
+            <div class="max-w-6xl mx-auto">
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+                <!-- HOLO-G -->
+                <div class="tech-border p-1 bg-cyber-cyan/6 hover:bg-cyber-cyan/10 transition duration-500">
+                  <div class="flex flex-col md:flex-row gap-6 p-5 bg-black/55">
+                    <div class="shrink-0 md:w-56 flex flex-col items-center md:items-start">
+                      <div class="w-24 h-24 rounded-full border-2 border-cyber-cyan shadow-neon-cyan flex items-center justify-center relative bg-black">
+                        <div class="absolute inset-0 border border-cyber-cyan rounded-full animate-ping opacity-15"></div>
+                        <i class="fa-solid fa-robot text-4xl text-cyber-cyan"></i>
+                      </div>
+
+                      <div class="mt-4 w-full text-center md:text-left">
+                        <h3 class="font-tech text-2xl text-white tracking-wider leading-none">HOLO-G</h3>
+
+                        <div class="mt-2 inline-flex items-center gap-2 px-3 py-1 border border-cyber-cyan/30 bg-black/60 rounded-full">
+                          <span class="w-2 h-2 rounded-full bg-cyber-green"></span>
+                          <span class="font-mono text-[10px] text-cyber-cyan">SİSTEM ASİSTANI</span>
+                        </div>
+
+                        <div class="mt-3 rounded-md border border-cyber-cyan/20 bg-black/40 p-3">
+                          <div class="font-mono text-[10px] text-gray-500 mb-1">İŞLETİM SİSTEMİ</div>
+                          <div class="text-sm text-cyber-cyan font-semibold">TYMM-ÇEKİRDEK v.4.2</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="flex-1">
+                      <details class="group rounded-md border border-cyber-cyan/20 bg-black/40">
+                        <summary class="cursor-pointer px-3 py-3 flex items-center justify-between gap-3">
+                          <div>
+                            <div class="font-mono text-[10px] text-gray-500 mb-1">GÖREV / ROL</div>
+                            <div class="text-sm text-gray-200 leading-snug">
+                              Yönerge + hedef üretir, modülleri başlatır.
+                            </div>
+                          </div>
+                          <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-[10px] font-mono text-cyber-cyan/80 group-open:hidden">DETAY</span>
+                            <span class="text-[10px] font-mono text-cyber-cyan/80 hidden group-open:inline">KAPAT</span>
+                            <i class="fa-solid fa-chevron-down text-cyber-cyan/70 transition group-open:rotate-180"></i>
+                          </div>
+                        </summary>
+                        <div class="px-3 pb-3 text-sm text-gray-300 space-y-2">
+                          <div class="font-mono text-[10px] text-gray-500">YETKİNLİKLER</div>
+                          <ul class="space-y-1">
+                            <li class="flex gap-2"><span class="text-cyber-cyan">•</span>Ekranı modüle göre düzenler</li>
+                            <li class="flex gap-2"><span class="text-cyber-cyan">•</span>Kontrol ipuçları verir</li>
+                            <li class="flex gap-2"><span class="text-cyber-cyan">•</span>Ölçümde hatırlatma yapar</li>
+                          </ul>
+                        </div>
+                      </details>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- DENİZ -->
+                <div class="tech-border tech-border-orange p-1 bg-cyber-orange/6 hover:bg-cyber-orange/10 transition duration-500">
+                  <div class="flex flex-col md:flex-row gap-6 p-5 bg-black/55">
+                    <div class="shrink-0 md:w-56 flex flex-col items-center md:items-start">
+                      <div class="w-24 h-24 rounded-full border-2 border-cyber-orange shadow-neon-orange flex items-center justify-center relative bg-black">
+                        <i class="fa-solid fa-user-astronaut text-4xl text-cyber-orange"></i>
+                      </div>
+
+                      <div class="mt-4 w-full text-center md:text-left">
+                        <h3 class="font-tech text-2xl text-white tracking-wider leading-none">DENİZ</h3>
+
+                        <div class="mt-2 inline-flex items-center gap-2 px-3 py-1 border border-cyber-orange/30 bg-black/60 rounded-full">
+                          <span class="w-2 h-2 rounded-full bg-cyber-orange"></span>
+                          <span class="font-mono text-[10px] text-cyber-orange">Öğrenci (9.Sınıf)</span>
+                        </div>
+
+                        <div class="mt-3 rounded-md border border-cyber-orange/20 bg-black/40 p-3">
+                          <div class="font-mono text-[10px] text-gray-500 mb-1">YETKİ</div>
+                          <div class="text-sm text-cyber-orange font-semibold">Saha Operatörü</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="flex-1">
+                      <details class="group rounded-md border border-cyber-orange/20 bg-black/40">
+                        <summary class="cursor-pointer px-3 py-3 flex items-center justify-between gap-3">
+                          <div>
+                            <div class="font-mono text-[10px] text-gray-500 mb-1">SORUMLULUK</div>
+                            <div class="text-sm text-gray-200 leading-snug">
+                              Ayar yapar, ölçüm alır, sonucu yorumlar.
+                            </div>
+                          </div>
+                          <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-[10px] font-mono text-cyber-orange/80 group-open:hidden">DETAY</span>
+                            <span class="text-[10px] font-mono text-cyber-orange/80 hidden group-open:inline">KAPAT</span>
+                            <i class="fa-solid fa-chevron-down text-cyber-orange/70 transition group-open:rotate-180"></i>
+                          </div>
+                        </summary>
+                        <div class="px-3 pb-3 text-sm text-gray-300 space-y-2">
+                          <div class="font-mono text-[10px] text-gray-500">HEDEF</div>
+                          <ul class="space-y-1">
+                            <li class="flex gap-2"><span class="text-cyber-orange">•</span>Doğru ayar + doğru ölçüm</li>
+                            <li class="flex gap-2"><span class="text-cyber-orange">•</span>Formül/kavramla ilişkilendir</li>
+                          </ul>
+                        </div>
+                      </details>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- ALT -->
+          <div class="shrink-0 px-4 md:px-8 pb-5">
+            <div class="max-w-6xl mx-auto text-center">
+              <p class="text-[10px] text-gray-200 font-mono blink bg-gray-900/50 inline-block px-6 py-3 border border-cyber-cyan/50 rounded-sm tracking-widest">
+                &gt; SOLDAKİ KOMUTA PANELİNİ KULLANIN &lt;
+              </p>
+
+              <div class="mt-4 text-[11px] md:text-[12px] font-mono text-gray-400 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                <span class="text-white font-bold tracking-wider whitespace-nowrap">FİZİK 9 OYUN TABANLI ÖĞRENME</span>
+                <span class="text-gray-600 select-none">•</span>
+                <span class="whitespace-nowrap">
+                  <span class="text-cyber-orange">Türkiye Yüzyılı Maarif Modeli</span>
+                  <span class="opacity-70"> Çerçevesinde Hazırlanmıştır</span>
+                </span>
+                <span class="text-gray-600 select-none">•</span>
+                <span class="whitespace-nowrap">
+                  <span>Tasarım ve Kodlama:</span>
+                  <strong class="text-white"> İstanbul Fizik Komisyonu</strong>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <iframe id="sim-frame" src="" class="absolute inset-0 w-full h-full hidden bg-black" style="border:none;"></iframe>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const iframe = document.getElementById('sim-frame');
+    const welcome = document.getElementById('welcome-screen');
+    const titleLabel = document.getElementById('page-title');
+    const searchInput = document.getElementById('searchInput');
+    const sidebar = document.getElementById('sidebar');
+    const introModal = document.getElementById('main-intro-modal');
+
+    let ipcRenderer;
+    try { ipcRenderer = require('electron').ipcRenderer; } catch(e) { console.log('Electron bulunamadı, web modunda çalışıyor.'); }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadStudentInfo();
+      resizeCanvas();
+      loadNotes();
+    });
+
+    // --- MENÜ ---
+    function toggleGroup(id) {
+      const content = document.getElementById(id);
+      const arrow = document.getElementById('arrow-' + id);
+      const isHidden = content.classList.contains('hidden');
+      if (isHidden) { content.classList.remove('hidden'); content.classList.add('flex'); }
+      else { content.classList.add('hidden'); content.classList.remove('flex'); }
+      arrow.classList.toggle('rotate-180');
+    }
+    function toggleSidebar() { sidebar.classList.toggle('-translate-x-full'); }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else if (document.exitFullscreen) document.exitFullscreen();
+    }
+
+    // --- ✅ ÇIKIŞ (authMode + lastProfile kalsın) ---
+    function logout() {
+      ['studentName','studentClass','studentNo','studentSchool'].forEach(k => localStorage.removeItem(k));
+      // authMode kalsın; lastProfile kalsın (tek tık için)
+      location.reload();
+    }
+
+    // --- MODÜL ---
+    function loadModule(file, btn, title) {
+      if (btn) {
+        document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      titleLabel.innerText = title.toUpperCase() + " // YÜKLENDİ";
+      welcome.classList.add('hidden');
+      iframe.classList.remove('hidden');
+      iframe.src = file;
+      if (window.innerWidth < 768) { sidebar.classList.add('-translate-x-full'); }
+    }
+    function showHome() {
+      document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+      titleLabel.innerText = "ANA KONTROL";
+      iframe.classList.add('hidden');
+      iframe.src = "";
+      welcome.classList.remove('hidden');
+    }
+    function filterMenu() {
+      const filter = searchInput.value.toUpperCase();
+      const buttons = document.getElementsByClassName('menu-btn');
+      for (let i = 0; i < buttons.length; i++) {
+        const txtValue = buttons[i].innerText || buttons[i].textContent;
+        if (txtValue.toUpperCase().indexOf(filter) > -1) {
+          buttons[i].style.display = "";
+          const parent = buttons[i].closest('div[id^="unit"]');
+          if (parent) { parent.classList.remove('hidden'); parent.classList.add('flex'); }
+        } else {
+          buttons[i].style.display = "none";
+        }
+      }
+    }
+
+    // --- ✅ NOT SAYFASI ---
+    const noteModal = document.getElementById('note-modal');
+    const noteArea = document.getElementById('note-area');
+    const noteBtn = document.getElementById('btn-note');
+
+    function toggleNotes() {
+      const opening = noteModal.classList.contains('hidden');
+      noteModal.classList.toggle('hidden');
+      noteModal.classList.toggle('flex');
+
+      if (opening) {
+        noteBtn.classList.add('active');
+        setTimeout(() => noteArea?.focus(), 50);
+      } else {
+        noteBtn.classList.remove('active');
+      }
+    }
+
+    function loadNotes() {
+      const saved = localStorage.getItem('quickNotes');
+      if (saved && noteArea) noteArea.value = saved;
+    }
+
+    function saveNotes() {
+      if (!noteArea) return;
+      localStorage.setItem('quickNotes', noteArea.value || "");
+    }
+
+    function clearNotes() {
+      if (!noteArea) return;
+      noteArea.value = "";
+      localStorage.removeItem('quickNotes');
+      noteArea.focus();
+    }
+
+    noteArea?.addEventListener('input', () => { saveNotes(); });
+
+    // ESC ile not kapat
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !noteModal.classList.contains('hidden')) toggleNotes();
+    });
+
+    // --- ✅ ÇİZİM (Kalem tekrar tıklanınca kapanır) ---
+    const canvas = document.getElementById('drawing-canvas');
+    const ctx = canvas.getContext('2d');
+    const drawBtn = document.getElementById('btn-draw');
+
+    let isDrawing = false;
+    let drawingMode = false;
+    let activePointerId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    // ESC ile çizimi kapat
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && drawingMode) toggleDrawing();
+    });
+
+    function toggleDrawing() {
+      drawingMode = !drawingMode;
+      canvas.style.pointerEvents = drawingMode ? 'auto' : 'none';
+      if (drawingMode) drawBtn.classList.add('active');
+      else drawBtn.classList.remove('active');
+
+      if (!drawingMode) {
+        isDrawing = false;
+        if (activePointerId !== null) {
+          try { canvas.releasePointerCapture(activePointerId); } catch(_) {}
+          activePointerId = null;
+        }
+      }
+    }
+
+    function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+    function setupStroke() {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#00f3ff';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#00f3ff';
+      ctx.lineCap = 'round';
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!drawingMode) return;
+      isDrawing = true;
+      activePointerId = e.pointerId;
+      setupStroke();
+      ctx.beginPath();
+      ctx.moveTo(e.clientX, e.clientY);
+      try { canvas.setPointerCapture(e.pointerId); } catch(_) {}
+      e.preventDefault();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drawingMode || !isDrawing) return;
+      ctx.lineTo(e.clientX, e.clientY);
+      ctx.stroke();
+      e.preventDefault();
+    });
+
+    function stopDraw(e) {
+      if (!drawingMode) return;
+      isDrawing = false;
+      if (activePointerId !== null) {
+        try { canvas.releasePointerCapture(activePointerId); } catch(_) {}
+        activePointerId = null;
+      }
+      e.preventDefault?.();
+    }
+    canvas.addEventListener('pointerup', stopDraw);
+    canvas.addEventListener('pointercancel', stopDraw);
+    canvas.addEventListener('pointerleave', stopDraw);
+    canvas.addEventListener('pointerleave', stopDraw);
+
+    // --- KRONOMETRE ---
+    let swInterval, swTime = 0, swRunning = false;
+    function toggleStopwatch() {
+      const panel = document.getElementById('stopwatch-panel');
+      panel.classList.toggle('hidden');
+    }
+    function startStopSW() {
+      if (swRunning) clearInterval(swInterval);
+      else {
+        const startTime = Date.now() - swTime;
+        swInterval = setInterval(() => { swTime = Date.now() - startTime; updateSWDisplay(); }, 10);
+      }
+      swRunning = !swRunning;
+    }
+    function resetSW() {
+      swRunning = false;
+      clearInterval(swInterval);
+      swTime = 0;
+      updateSWDisplay();
+    }
+    function updateSWDisplay() {
+      const date = new Date(swTime);
+      const m = date.getMinutes().toString().padStart(2, '0');
+      const s = date.getSeconds().toString().padStart(2, '0');
+      const ms = Math.floor(date.getMilliseconds() / 10).toString().padStart(2, '0');
+      document.getElementById('sw-time').innerText = `${m}:${s}.${ms}`;
+    }
+
+    const swPanel = document.getElementById('stopwatch-panel');
+    const swDrag = document.getElementById('sw-drag');
+    let isDragging = false, offsetX = 0, offsetY = 0;
+
+    swDrag.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      offsetX = e.clientX - swPanel.offsetLeft;
+      offsetY = e.clientY - swPanel.offsetTop;
+      e.preventDefault();
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      swPanel.style.left = `${e.clientX - offsetX}px`;
+      swPanel.style.top = `${e.clientY - offsetY}px`;
+      swPanel.style.right = 'auto';
+    });
+    document.addEventListener('mouseup', () => { isDragging = false; });
+
+    // --- SCREENSHOT ---
+    function takeScreenshot() {
+      const tb = document.getElementById('teacher-toolbox');
+      if (ipcRenderer) {
+        tb.style.display = 'none';
+        ipcRenderer.send('screenshot-al');
+        setTimeout(() => { tb.style.display = ''; }, 500);
+      } else {
+        alert("Bu özellik sadece masaüstü uygulamasında çalışır.");
+      }
+    }
+
+    // =========================
+    // ✅ KİMLİK DOĞRULAMA (Gelişmiş)
+    // =========================
+    let authMode = localStorage.getItem('authMode') || 'student';
+
+    const authErrorBox = document.getElementById('auth-error');
+    const tabStudent = document.getElementById('auth-tab-student');
+    const tabGuest = document.getElementById('auth-tab-guest');
+    const formStudent = document.getElementById('auth-student-form');
+    const panelGuest = document.getElementById('auth-guest-panel');
+
+    const quickWrap = document.getElementById('quick-login-wrap');
+    const quickLabel = document.getElementById('quick-login-label');
+    const quickSub = document.getElementById('quick-login-sub');
+
+    function showAuthError(msg) {
+      if (!authErrorBox) return;
+      authErrorBox.textContent = msg;
+      authErrorBox.classList.remove('hidden');
+    }
+    function clearAuthError() {
+      if (!authErrorBox) return;
+      authErrorBox.classList.add('hidden');
+      authErrorBox.textContent = '';
+    }
+
+    function normalizeClass(str) {
+      const s = (str || '').trim().toUpperCase().replace(/\s+/g, '');
+      if (!s) return '';
+      const m = s.match(/^9[\/-]?([A-ZÇĞİÖŞÜ])$/);
+      if (m) return `9/${m[1]}`;
+      return s;
+    }
+
+    function validateStudentInputs() {
+      const nameEl = document.getElementById('inputName');
+      const classEl = document.getElementById('inputClass');
+      const noEl = document.getElementById('inputNo');
+
+      const name = (nameEl?.value || '').trim();
+      const sinifRaw = (classEl?.value || '').trim();
+      const sinif = normalizeClass(sinifRaw);
+      const no = (noEl?.value || '').trim();
+
+      [nameEl, classEl, noEl].forEach(el => {
+        el?.classList.remove('border-cyber-red/70');
+        el?.classList.add('border-cyber-cyan/45');
+      });
+
+      if (name.length < 3) {
+        nameEl?.classList.add('border-cyber-red/70');
+        showAuthError("Ad-Soyad en az 3 karakter olmalı.");
+        return null;
+      }
+
+      const ok = /^9\/[A-ZÇĞİÖŞÜ]$/.test(sinif);
+      if (!ok) {
+        classEl?.classList.add('border-cyber-red/70');
+        showAuthError("Sınıf-Şube formatı hatalı. Örn: 9/A");
+        return null;
+      }
+
+      if (no && !/^\d{1,4}$/.test(no)) {
+        noEl?.classList.add('border-cyber-red/70');
+        showAuthError("Numara sadece rakam olmalı (1-4 hane).");
+        return null;
+      }
+
+      clearAuthError();
+      return { name, sinif, no };
+    }
+
+    function getLastProfile() {
+      try {
+        const raw = localStorage.getItem('lastProfile');
+        if (!raw) return null;
+        const obj = JSON.parse(raw);
+        if (!obj?.name || !obj?.sinif) return null;
+        return obj;
+      } catch (_) { return null; }
+    }
+
+    function renderQuickLogin() {
+      const p = getLastProfile();
+      if (!p) {
+        quickWrap?.classList.add('hidden');
+        return;
+      }
+      // sadece öğrenci profili için
+      quickWrap?.classList.remove('hidden');
+      if (quickLabel) quickLabel.textContent = `${p.name} / ${p.sinif}`;
+      if (quickSub) quickSub.textContent = p.school ? `OKUL: ${p.school}` : "Tek tıkla giriş yap";
+    }
+
+    function forgetLastProfile() {
+      localStorage.removeItem('lastProfile');
+      renderQuickLogin();
+    }
+
+    function quickLogin() {
+      const p = getLastProfile();
+      if (!p) return;
+      // kayıtlı profili direkt aktif et
+      localStorage.setItem('studentName', String(p.name).toUpperCase());
+      localStorage.setItem('studentClass', String(p.sinif).toUpperCase());
+      localStorage.setItem('studentNo', String(p.no || ''));
+      localStorage.setItem('studentSchool', String(p.school || '').toUpperCase());
+      localStorage.setItem('authMode', 'student');
+      authMode = 'student';
+      clearAuthError();
+      loadStudentInfo();
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode === 'guest' ? 'guest' : 'student';
+      localStorage.setItem('authMode', authMode);
+
+      if (tabStudent && tabGuest) {
+        if (authMode === 'student') {
+          tabStudent.classList.add('bg-cyber-cyan/10', 'border-cyber-cyan/45', 'text-cyber-cyan');
+          tabGuest.classList.remove('bg-cyber-cyan/10', 'border-cyber-cyan/45', 'text-cyber-cyan');
+          tabGuest.classList.add('bg-black/40', 'border-gray-600/50', 'text-gray-200');
+        } else {
+          tabGuest.classList.add('bg-cyber-cyan/10', 'border-cyber-cyan/45', 'text-cyber-cyan');
+          tabGuest.classList.remove('bg-black/40', 'border-gray-600/50', 'text-gray-200');
+          tabStudent.classList.remove('bg-cyber-cyan/10', 'border-cyber-cyan/45', 'text-cyber-cyan');
+          tabStudent.classList.add('bg-black/40', 'border-gray-600/50', 'text-gray-200');
+        }
+      }
+
+      clearAuthError();
+
+      if (formStudent && panelGuest) {
+        if (authMode === 'student') {
+          formStudent.classList.remove('hidden');
+          panelGuest.classList.add('hidden');
+          renderQuickLogin();
+          setTimeout(() => document.getElementById('inputName')?.focus(), 50);
+        } else {
+          formStudent.classList.add('hidden');
+          panelGuest.classList.remove('hidden');
+          // misafir modda hızlı giriş alanını da gizleme (istersen kalsın) — biz gizlemiyoruz
+          renderQuickLogin();
+        }
+      }
+    }
+
+    // Enter ile giriş
+    document.addEventListener('keydown', (e) => {
+      if (introModal?.classList.contains('hidden')) return;
+      if (e.key === 'Enter') {
+        if (authMode === 'guest') guestLogin();
+        else saveStudentInfo();
+      }
+    });
+
+    function saveStudentInfo() {
+      if (authMode === 'guest') return guestLogin();
+
+      const validated = validateStudentInputs();
+      if (!validated) return;
+
+      const school = (document.getElementById('inputSchool')?.value || '').trim();
+
+      const upperName = validated.name.toUpperCase();
+      const upperClass = validated.sinif.toUpperCase();
+      const upperSchool = school.toUpperCase();
+
+      localStorage.setItem('studentName', upperName);
+      localStorage.setItem('studentClass', upperClass);
+      localStorage.setItem('studentNo', validated.no);
+      localStorage.setItem('studentSchool', upperSchool);
+      localStorage.setItem('authMode', 'student');
+
+      // ✅ son giriş profili (tek tık)
+      localStorage.setItem('lastProfile', JSON.stringify({
+        name: upperName,
+        sinif: upperClass,
+        no: validated.no || '',
+        school: upperSchool || '',
+        ts: Date.now()
+      }));
+
+      loadStudentInfo();
+    }
+
+    function guestLogin() {
+      localStorage.setItem('studentName', 'MİSAFİR');
+      localStorage.setItem('studentClass', '--');
+      localStorage.setItem('studentNo', '');
+      localStorage.setItem('studentSchool', '');
+      localStorage.setItem('authMode', 'guest');
+
+      clearAuthError();
+      loadStudentInfo();
+    }
+
+    function loadStudentInfo() {
+      const name = localStorage.getItem('studentName');
+      const mode = localStorage.getItem('authMode') || 'student';
+
+      const schoolCard = document.getElementById('header-school-card');
+      const schoolLabel = document.getElementById('header-school');
+
+      if (name) {
+        introModal.classList.add('hidden');
+        introModal.classList.remove('flex');
+
+        document.getElementById('header-name').innerText = name;
+
+        const sinif = localStorage.getItem('studentClass');
+        const no = localStorage.getItem('studentNo');
+        const school = localStorage.getItem('studentSchool');
+
+        let roleText = "SEVİYE 9 PERSONELİ";
+
+        if (mode === 'guest') {
+          roleText = "MİSAFİR MODU // İZLEYİCİ";
+          schoolCard?.classList.add('hidden');
+          schoolCard?.classList.remove('flex');
+        } else {
+          roleText = (sinif && no) ? `SINIF: ${sinif} // ID: ${no}` : (sinif ? `SINIF: ${sinif}` : "SEVİYE 9 PERSONELİ");
+
+          if (school && school.trim().length > 0) {
+            if (schoolLabel) schoolLabel.innerText = school;
+            schoolCard?.classList.remove('hidden');
+            schoolCard?.classList.add('flex');
+          } else {
+            schoolCard?.classList.add('hidden');
+            schoolCard?.classList.remove('flex');
+          }
+        }
+
+        document.getElementById('header-role').innerText = roleText;
+      } else {
+        introModal.classList.remove('hidden');
+        introModal.classList.add('flex');
+        setAuthMode(localStorage.getItem('authMode') || 'student');
+        renderQuickLogin();
+      }
+    }
+  </script>
+</body>
+</html>

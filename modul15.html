@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>TYMM Fizik: Zamanın Mimarları</title>
+
+<!-- Tailwind config MUST be defined before loading the CDN script -->
+<script>
+  window.tailwind = window.tailwind || {};
+  window.tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          tech: ['Orbitron', 'sans-serif'],
+          mono: ['Share Tech Mono', 'monospace'],
+          body: ['Rajdhani', 'sans-serif']
+        },
+        colors: {
+          cyber: {
+            bg: '#050505',
+            panel: '#0f172a',
+            cyan: '#00f3ff',
+            blue: '#3b82f6',
+            red: '#ff2a2a',
+            purple: '#d946ef',
+            orange: '#f97316',
+            emerald: '#22c55e',
+            slate: '#94a3b8'
+          }
+        },
+        boxShadow: {
+          neonCyan: '0 0 24px rgba(0,243,255,0.25)',
+          neonBlue: '0 0 24px rgba(59,130,246,0.25)',
+          neonOrange: '0 0 26px rgba(249,115,22,0.25)'
+        }
+      }
+    }
+  };
+</script>
+
+<script src="https://cdn.tailwindcss.com?plugins=line-clamp"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet"/>
+
+<style>
+  html, body {
+    margin:0; padding:0; width:100%; height:100%;
+    background:#050505; color:#e2e8f0;
+    font-family:'Rajdhani', sans-serif;
+    overflow:hidden;
+  }
+  .font-tech { font-family:'Orbitron', sans-serif; }
+  .font-mono { font-family:'Share Tech Mono', monospace; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: rgba(15,23,42,.65); }
+  ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.35); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.55); }
+
+  /* Panels */
+  .glass-panel{
+    background: linear-gradient(145deg, rgba(15,23,42,.92), rgba(2,6,23,.78));
+    backdrop-filter: blur(10px);
+    border-right: 1px solid rgba(59,130,246,0.25);
+    box-shadow: 0 18px 60px rgba(0,0,0,.55);
+  }
+  .glass-top{
+    background: linear-gradient(145deg, rgba(15,23,42,.80), rgba(0,0,0,.55));
+    backdrop-filter: blur(10px);
+  }
+
+  /* Timeline cards */
+  .timeline-card{
+    transition: transform .16s ease, opacity .16s ease, background .16s ease, border-color .16s ease;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    opacity: .78;
+    background: rgba(255,255,255,0.03);
+  }
+  .timeline-card:hover{
+    background: rgba(255,255,255,0.08);
+    opacity: 1;
+    transform: translateX(2px);
+  }
+  .timeline-card.active{
+    opacity: 1;
+    background: linear-gradient(90deg, rgba(59,130,246,0.22), transparent);
+    border-left-color: #00f3ff;
+    box-shadow: inset 10px 0 20px -10px rgba(0, 243, 255, 0.30);
+  }
+
+  /* Segmented control */
+  .seg{
+    display:flex; gap:8px; padding:6px;
+    border:1px solid rgba(71,85,105,.65);
+    border-radius:999px;
+    background: rgba(2,6,23,.35);
+  }
+  .seg button{
+    flex:1; padding:10px 12px; border-radius:999px;
+    font-weight:800; font-size:11px;
+    letter-spacing:.10em; text-transform:uppercase;
+    transition: .15s ease;
+  }
+  .seg button.active{
+    background: linear-gradient(90deg, rgba(59,130,246,.95), rgba(0,243,255,.75));
+    color:white;
+    box-shadow: 0 10px 25px rgba(59,130,246,.15);
+  }
+  .seg button:not(.active){ color: rgba(226,232,240,.82); }
+  .seg button:not(.active):hover{ background: rgba(148,163,184,.10); }
+
+  /* Range slider */
+  input[type=range]{ -webkit-appearance:none; appearance:none; background:transparent; cursor:pointer; height:24px; width:100%; }
+  input[type=range]::-webkit-slider-runnable-track{ width:100%; height:4px; background:#1e293b; border-radius:999px; }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    height:16px; width:16px;
+    background:#00f3ff; border:2px solid white; border-radius:50%;
+    margin-top:-6px; box-shadow: 0 0 12px rgba(0,243,255,.75);
+  }
+
+  /* Scanline */
+  .scanline{
+    width:100%; height:2px; background: rgba(0,243,255,.10);
+    position:absolute; top:0; left:0;
+    animation: scan 3s linear infinite;
+    pointer-events:none;
+  }
+  @keyframes scan { 0% { top: 0%; } 100% { top: 100%; } }
+
+  /* Noise overlay */
+  .noise::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E");
+    opacity:.12;
+    pointer-events:none;
+    mix-blend-mode: overlay;
+  }
+
+  /* IMPORTANT: Flex min-height fixes so canvas never collapses */
+  main, #sim-container { min-height: 0; }
+  #sim-container { min-height: 320px; } /* guarantee visibility */
+  @media (max-height: 720px){
+    #sim-container { min-height: 260px; }
+  }
+
+  /* Compact header + controls on short screens (prevent sim from disappearing) */
+  @media (max-height: 780px){
+    header { padding: 12px 14px !important; }
+    #sci-name { font-size: 28px !important; }
+    #sci-desc { display: none !important; }
+    .controls-wrap { padding: 12px 14px !important; }
+    input[type=range]{ height:20px; }
+  }
+  @media (max-height: 640px){
+    #sci-name { font-size: 24px !important; }
+  }
+
+  canvas{ image-rendering: auto; }
+
+  /* ----------------------------
+     DRAGGABLE / RESIZABLE HUD
+     ---------------------------- */
+  .hud-float{
+    position:absolute;
+    z-index: 60;
+    border-radius: 14px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 30px rgba(0,0,0,.35);
+    overflow: auto;            /* required for CSS resize */
+    resize: both;              /* native resize = works reliably */
+    min-width: 240px;
+    min-height: 70px;
+    max-width: min(560px, 92vw);
+    max-height: min(520px, calc(100% - 16px));
+    user-select: none;
+  }
+  .hud-float .hud-head{
+    position: sticky;
+    top: 0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding: 10px 12px 8px 12px;
+    background: rgba(0,0,0,.30);
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    cursor: move; /* drag handle */
+  }
+  .hud-float .hud-title{
+    display:flex; align-items:center; gap:8px;
+    min-width: 0;
+  }
+  .hud-float .hud-title span{
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hud-float .hud-actions{
+    display:flex; align-items:center; gap:6px;
+    flex: 0 0 auto;
+  }
+  .hud-btn{
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.12);
+    background: rgba(255,255,255,.06);
+    font-size: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: rgba(226,232,240,.92);
+  }
+  .hud-btn:hover{ background: rgba(255,255,255,.10); }
+
+  .hud-float .hud-body{
+    padding: 10px 12px 12px 12px;
+  }
+
+  .hud-float.minimized{
+    height: auto !important;
+    min-height: 44px !important;
+    resize: none !important;
+    overflow: hidden !important;
+  }
+  .hud-float.minimized .hud-body{ display:none; }
+
+  /* Dock (restore when hidden) */
+  .hud-dock{
+    position:absolute;
+    left: 14px;
+    bottom: 14px;
+    display:flex;
+    gap:8px;
+    z-index: 65;
+  }
+  .dock-btn{
+    display:flex; align-items:center; gap:8px;
+    padding: 8px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.14);
+    background: rgba(0,0,0,.50);
+    backdrop-filter: blur(8px);
+    color: rgba(226,232,240,.92);
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .dock-btn:hover{ background: rgba(255,255,255,.08); }
+</style>
+</head>
+
+<body class="flex flex-col h-screen select-none">
+  <!-- INTRO MODAL -->
+  <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-md p-4" id="intro-modal">
+    <div class="relative w-full max-w-5xl border border-cyber-cyan/60 bg-slate-900/80 shadow-[0_0_60px_rgba(0,243,255,0.18)] overflow-hidden rounded-2xl">
+      <div class="h-1 bg-gradient-to-r from-cyber-blue via-cyber-cyan to-cyber-orange"></div>
+      <div class="absolute inset-0 noise"></div>
+      <div class="relative p-7 md:p-10">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-8">
+          <div class="md:flex-1">
+            <div class="text-center md:text-left">
+              <div class="flex items-center justify-center md:justify-start gap-3">
+                <div class="w-12 h-12 rounded-xl bg-cyber-cyan/10 border border-cyber-cyan/30 flex items-center justify-center shadow-neonCyan">
+                  <i class="fa-solid fa-clock-rotate-left text-2xl text-cyber-cyan"></i>
+                </div>
+                <div>
+                  <h1 class="font-tech text-3xl md:text-4xl text-white tracking-widest mb-1">ZAMANIN MİMARLARI</h1>
+                  <p class="font-mono text-cyber-blue text-xs tracking-[0.35em]">TARİHSEL FİZİK SİMÜLASYONU • V2.4</p>
+                </div>
+              </div>
+
+              <p class="mt-5 text-slate-300/90 leading-relaxed max-w-2xl">
+                Dört döneme yolculuk yap, tarihi deneyleri etkileşimli bir şekilde keşfet.
+                <span class="text-cyber-cyan font-bold">HOLO-G</span> ile öğren, <span class="text-cyber-orange font-bold">DENİZ</span> ile zaman çizelgesini görevlerle onar.
+              </p>
+            </div>
+
+            <div class="mt-6 grid md:grid-cols-2 gap-4 text-sm">
+              <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+                <h3 class="text-cyber-cyan font-bold text-base flex items-center gap-2">
+                  <i class="fa-solid fa-microscope"></i> HOLO-G (ÖĞRENME MODU)
+                </h3>
+                <ul class="mt-3 space-y-2 text-slate-300/90">
+                  <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>Parametreleri özgürce değiştir, sonuçları gözlemle.</span></li>
+                  <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>HOLO-G NOTU taşınabilir, boyutlanabilir, küçültülebilir, kapatılabilir.</span></li>
+                </ul>
+              </div>
+
+              <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+                <h3 class="text-cyber-orange font-bold text-base flex items-center gap-2">
+                  <i class="fa-solid fa-stopwatch"></i> DENİZ (GÖREV MODU)
+                </h3>
+                <ul class="mt-3 space-y-2 text-slate-300/90">
+                  <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Görev HUD’u taşınabilir, boyutlanabilir, küçültülebilir, kapatılabilir.</span></li>
+                  <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Başarı: çizelge onarılır, sonraki döneme geçilir.</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:w-[360px]">
+            <div class="text-xs text-slate-400 font-bold tracking-widest mb-3">BAŞLANGIÇ MODU</div>
+            <div aria-label="Mod seçim" class="seg">
+              <button class="active" id="seg-holo" onclick="App.setMode('holo', {silent:true}); App.setIntroMode('holo')" type="button">
+                <i class="fa-solid fa-robot mr-2"></i> HOLO-G
+              </button>
+              <button id="seg-deniz" onclick="App.setMode('deniz', {silent:true}); App.setIntroMode('deniz')" type="button">
+                <i class="fa-solid fa-user-astronaut mr-2"></i> DENİZ
+              </button>
+            </div>
+
+            <div class="mt-4 p-4 rounded-xl border border-white/10 bg-black/30">
+              <div class="flex items-center justify-between gap-3">
+                <div class="text-[10px] font-mono text-slate-400 tracking-widest">HIZLI İPUCU</div>
+                <span class="text-[10px] font-mono text-slate-300" id="intro-tip-title">HOLO-G: Serbest inceleme</span>
+              </div>
+              <p class="mt-2 text-sm text-slate-200/90 leading-relaxed" id="intro-tip-body">
+                Bir deneyi seç, kaydırıcıyı değiştir, sonucu gözlemle. Üstteki HOLO-G NOTU kutusu sana kısa rehberlik eder.
+              </p>
+            </div>
+
+            <button class="mt-5 w-full py-4 bg-gradient-to-r from-cyber-blue to-cyber-cyan hover:from-blue-600 hover:to-cyber-cyan text-white font-extrabold font-tech text-lg rounded-xl transition shadow-lg tracking-widest" onclick="App.start()">
+              SİSTEMİ BAŞLAT
+            </button>
+
+            <p class="mt-3 text-[11px] text-slate-500 leading-relaxed">
+              Not: Modu içeriden istediğin an değiştirebilirsin. (Sol alt HOLO-G / DENİZ)
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex h-full w-full overflow-hidden">
+    <!-- LEFT: TIMELINE -->
+    <aside class="w-72 glass-panel flex flex-col z-20 shrink-0 border-r border-white/10">
+      <div class="h-16 flex items-center px-6 border-b border-white/10 bg-black/20">
+        <i class="fa-solid fa-timeline text-cyber-cyan mr-3"></i>
+        <div>
+          <h1 class="font-tech text-sm text-white tracking-wider">ZAMAN ÇİZELGESİ</h1>
+          <p class="text-[10px] text-slate-400 font-mono tracking-widest">DÖNEMLER • DENEYLER</p>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto" id="timeline-container"></div>
+
+      <!-- mode switch -->
+      <div class="p-4 border-t border-white/10 bg-black/40">
+        <div class="seg" id="inapp-seg">
+          <button class="active" id="btn-holo" onclick="App.setMode('holo')">
+            <i class="fa-solid fa-robot mr-2"></i> HOLO-G
+          </button>
+          <button id="btn-deniz" onclick="App.setMode('deniz')">
+            <i class="fa-solid fa-user-astronaut mr-2"></i> DENİZ
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 flex flex-col relative bg-[#050505] min-w-0 min-h-0">
+      <!-- HEADER -->
+      <header class="glass-top border-b border-white/10 p-5 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 z-10 shrink-0">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] text-cyber-blue font-mono border border-cyber-blue/30 px-2 py-0.5 rounded bg-blue-500/5" id="sci-era">ERA: —</span>
+            <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider" id="sci-field">—</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-cyan/30 text-cyber-cyan bg-cyber-cyan/10 tracking-widest" id="mode-pill">MOD: HOLO-G</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-white/10 text-slate-300 bg-white/5 tracking-widest">
+              ONARIM: <span id="repair-count">0</span>/<span id="repair-total">0</span>
+            </span>
+          </div>
+
+          <h2 class="text-3xl md:text-4xl font-tech text-white mt-2 leading-none" id="sci-name">—</h2>
+          <p class="mt-2 text-sm text-slate-300/80 max-w-3xl line-clamp-2" id="sci-desc">—</p>
+        </div>
+
+        <div class="flex items-end gap-3">
+          <button class="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition" onclick="App.toggleOverlays()" title="HUD Aç/Kapat">
+            <i class="fa-solid fa-layer-group"></i>
+          </button>
+          <button class="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition" onclick="App.openIntro()" title="Yönergeler">
+            <i class="fa-solid fa-circle-question"></i>
+          </button>
+
+          <div class="hidden flex-col items-end" id="deniz-timer">
+            <span class="text-[9px] text-cyber-orange font-bold tracking-widest">KALAN SÜRE</span>
+            <div class="text-3xl font-mono text-cyber-orange font-bold" id="timer-val">00:00</div>
+            <div class="text-[10px] text-slate-400 font-mono tracking-widest mt-1">
+              SAPMA: <span class="text-cyber-orange" id="drift-level">DÜŞÜK</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- SIM -->
+      <div class="flex-1 relative overflow-hidden min-h-0" id="sim-container">
+        <div class="scanline"></div>
+        <canvas class="block w-full h-full cursor-crosshair" id="experimentCanvas"></canvas>
+
+        <!-- Dock (restore / HUD open) -->
+        <div class="hud-dock hidden" id="hud-dock">
+          <button class="dock-btn hidden" id="dock-hud" type="button">
+            <i class="fa-solid fa-layer-group text-slate-200"></i> HUD AÇ
+          </button>
+          <button class="dock-btn hidden" id="dock-holo" type="button">
+            <i class="fa-solid fa-circle-info text-cyber-cyan"></i> HOLO NOTU
+          </button>
+          <button class="dock-btn hidden" id="dock-mission" type="button">
+            <i class="fa-solid fa-flag text-cyber-orange"></i> GÖREV
+          </button>
+        </div>
+
+        <!-- HOLO HUD (draggable + resizable + minimize + close) -->
+        <div
+          class="hud-float hidden bg-black/55 border border-cyber-cyan/40"
+          id="holo-overlay"
+          data-kind="holo"
+          style="left:14px; top:14px; width:380px; height:260px;"
+        >
+          <div class="hud-head">
+            <div class="hud-title min-w-0">
+              <i class="fa-solid fa-circle-info text-cyber-cyan"></i>
+              <span class="text-[10px] font-tech tracking-widest text-cyber-cyan font-extrabold">HOLO-G NOTU</span>
+              <span class="text-[10px] font-mono tracking-widest text-slate-200/90 truncate" id="holo-sci">—</span>
+            </div>
+            <div class="hud-actions">
+              <button class="hud-btn" id="holo-toggle" type="button">DETAY</button>
+              <button class="hud-btn" id="holo-min" type="button">KÜÇÜLT</button>
+              <button class="hud-btn" id="holo-hide" type="button">KAPAT</button>
+            </div>
+          </div>
+
+          <div class="hud-body">
+            <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-[10px] font-mono tracking-widest text-slate-300">BİLİM İNSANI</div>
+                  <div class="text-sm font-extrabold text-white mt-1 truncate" id="holo-sci-name">—</div>
+                  <div class="text-[10px] text-slate-400 font-mono tracking-widest mt-1" id="holo-sci-meta">—</div>
+                </div>
+                <div class="w-10 h-10 shrink-0 rounded-xl bg-cyber-cyan/10 border border-cyber-cyan/20 flex items-center justify-center">
+                  <i class="fa-solid fa-user-astronaut text-cyber-cyan" id="holo-sci-icon"></i>
+                </div>
+              </div>
+
+              <ul class="mt-2 space-y-1 text-xs text-slate-200/90 list-disc pl-5" id="holo-sci-bio"></ul>
+              <div class="mt-2 flex flex-wrap gap-1" id="holo-tags"></div>
+            </div>
+
+            <p class="text-white text-xs mt-3 leading-snug line-clamp-1" id="holo-text">...</p>
+          </div>
+        </div>
+
+        <!-- MISSION HUD (draggable + resizable + minimize + close) -->
+        <div
+          class="hud-float hidden bg-black/60 border border-cyber-orange/45"
+          id="mission-overlay"
+          data-kind="mission"
+          style="left:14px; top:14px; width:360px; height:170px;"
+        >
+          <div class="hud-head">
+            <div class="hud-title min-w-0">
+              <i class="fa-solid fa-flag text-cyber-orange"></i>
+              <span class="text-[10px] font-tech tracking-widest text-cyber-orange font-extrabold">GÖREV</span>
+              <span class="text-[10px] font-mono tracking-widest text-slate-200/90 truncate" id="mission-sci">—</span>
+            </div>
+            <div class="hud-actions">
+              <button class="hud-btn" id="mission-toggle" type="button">DETAY</button>
+              <button class="hud-btn" id="mission-min" type="button">KÜÇÜLT</button>
+              <button class="hud-btn" id="mission-hide" type="button">KAPAT</button>
+            </div>
+          </div>
+
+          <div class="hud-body">
+            <p class="text-white text-xs font-mono leading-snug line-clamp-1" id="mission-text">...</p>
+            <p class="text-slate-300 text-[11px] mt-2 leading-snug hidden" id="mission-hint">İpucu: ...</p>
+          </div>
+        </div>
+
+        <!-- Result -->
+        <div class="absolute inset-0 bg-black/90 z-50 hidden flex flex-col items-center justify-center text-center p-6" id="result-msg">
+          <i class="fa-solid fa-circle-check text-6xl text-green-500 mb-4" id="res-icon"></i>
+          <h2 class="text-3xl font-tech text-white mb-2" id="res-title">BAŞARILI</h2>
+          <p class="text-slate-300 font-mono mb-6 max-w-xl" id="res-desc">Zaman çizgisi onarıldı.</p>
+          <div class="flex gap-3">
+            <button class="px-8 py-3 bg-slate-800 border border-slate-600 text-white font-bold rounded-xl hover:bg-slate-700 transition" onclick="App.nextOrRetry()">DEVAM ET</button>
+            <button class="px-8 py-3 bg-black/40 border border-white/10 text-slate-200 font-bold rounded-xl hover:bg-white/5 transition" onclick="App.retryOnly()">TEKRAR DENE</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTROLS -->
+      <div class="controls-wrap shrink-0 border-t border-white/10 bg-slate-900/85 backdrop-blur p-4 md:p-5 relative z-20">
+        <div class="max-w-5xl mx-auto flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-4">
+            <div class="text-xs font-bold tracking-widest text-slate-400">KONTROLLER</div>
+            <div class="text-[10px] font-mono tracking-widest text-slate-500" id="control-caption">Kaydırıcıyı değiştirerek deneyi çalıştır.</div>
+          </div>
+          <div class="flex items-center gap-6 w-full" id="controls-area"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+<script>
+/** ---------------------------
+ *  DATA
+ *  --------------------------*/
+const Scientists = [
+  {
+    id:'heysem',
+    name:"İBNÜ'L-HEYSEM",
+    era:"11. YY (Altın Çağ)",
+    field:"OPTİK & BİLİMSEL YÖNTEM",
+    icon:"fa-eye",
+    experiment:"optics",
+    desc:"Karanlık Oda (Camera Obscura) deneyi ile ışığın doğrusal yayıldığını gözlemle.",
+    about:[
+      "Optikte deney ve gözlemi merkeze alan yaklaşımıyla öne çıkar.",
+      "Karanlık oda düzenekleri ile görüntünün oluşumunu açıklamaya katkı sağlar.",
+      "Işığın doğrusal yayılmasını sistematik gözlemlerle destekler."
+    ],
+    mission:{
+      text:"Mumu hareket ettir: görüntünün perdede ters oluştuğunu net bir şekilde yakala.",
+      hint:"En net görüntü belirli bir konum aralığında oluşur; ışınların kesişimine bak.",
+      seconds: 18
+    },
+    holo:{
+      note:"Işık doğrusal yayılır. Küçük delikten geçen ışınlar perdede <b>ters görüntü</b> oluşturur. Nesne uzaklığı değiştikçe görüntü ölçeği değişir.",
+      tags:["Doğrusal yayılma","Camera Obscura","Ters görüntü"]
+    }
+  },
+  {
+    id:'hazini',
+    name:"EL-HAZİNÎ",
+    era:"12. YY (Selçuklu)",
+    field:"HİDROSTATİK & DENGE",
+    icon:"fa-scale-balanced",
+    experiment:"balance",
+    desc:"Hikmet Terazisi: denge şartlarını değişken kütle ile test et.",
+    about:[
+      "Denge ve ölçüm düşüncesini ‘alet’ üzerinden güçlendiren isimlerdendir.",
+      "Terazi örneği ile tork dengesini sezgisel biçimde görünür kılar.",
+      "Özkütle/yoğunluk karşılaştırmalarına kapı aralayan hidrostatik yaklaşımı destekler."
+    ],
+    mission:{
+      text:"Karşı ağırlığı ayarla: teraziyi <b>tam denge</b> konumuna getir.",
+      hint:"Denge, torkların eşitlenmesidir. Açının sıfıra yaklaştığı noktayı bul.",
+      seconds: 16
+    },
+    holo:{
+      note:"Denge: saat yönü ve ters yönde döndürmeye çalışan etkiler eşitlenince sistem durulur. Burada gösterge <b>açı</b> ile temsil edilir.",
+      tags:["Denge","Tork","Özkütle sezgisi"]
+    }
+  },
+  {
+    id:'newton',
+    name:"ISAAC NEWTON",
+    era:"17. YY (Bilim Devrimi)",
+    field:"MEKANİK & OPTİK",
+    icon:"fa-apple-whole",
+    experiment:"prism",
+    desc:"Beyaz ışığı prizmadan geçir: renk tayfını (spektrum) oluştur.",
+    about:[
+      "Klasik mekaniğin temel yasalarını sistemleştirir.",
+      "Prizma deneyleriyle beyaz ışığın bileşenlere ayrıldığını gösterir.",
+      "Doğa olaylarını matematiksel modellerle açıklama yaklaşımını güçlendirir."
+    ],
+    mission:{
+      text:"Prizmayı ayarla: ışığın <b>tam spektrum</b> halinde ayrışmasını yakala.",
+      hint:"Açı çok büyükse ışık doğru ayrışmaz. Küçük açılarda spektrum stabil olur.",
+      seconds: 14
+    },
+    holo:{
+      note:"Prizma, farklı dalga boylarını farklı kırar. Bu yüzden beyaz ışık renklerine ayrışır. Spektrumun netliği giriş açısına bağlıdır.",
+      tags:["Kırılma","Spektrum","Dalga boyu"]
+    }
+  },
+  {
+    id:'einstein',
+    name:"ALBERT EINSTEIN",
+    era:"20. YY (Modern Fizik)",
+    field:"TEORİK FİZİK",
+    icon:"fa-atom",
+    experiment:"relativity",
+    desc:"Kütlenin uzay-zamanı nasıl büktüğünü (kütleçekim kuyusu) simüle et.",
+    about:[
+      "Modern fizik düşüncesini dönüştüren kuramsal çerçeveler geliştirir.",
+      "Kütleçekimini ‘uzay-zaman geometrisi’ üzerinden yorumlar.",
+      "Kütle arttıkça eğriliğin artması fikri bu simülasyonda sezgisel olarak gösterilir."
+    ],
+    mission:{
+      text:"Kütleyi artır: uzay-zaman bükülmesini <b>kritik seviyeye</b> getir.",
+      hint:"Kütle yükseldikçe grid daha fazla çöker; kritik eşik üstünde sapma onarılır.",
+      seconds: 20
+    },
+    holo:{
+      note:"Kütle uzay-zaman geometrisini değiştirir. Bu simülasyonda bükülme, gridin merkeze doğru çekilmesiyle gösterilir.",
+      tags:["Uzay-zaman","Kütleçekim","Eğrilik"]
+    }
+  }
+];
+
+/** ---------------------------
+ *  HUD MANAGER (drag + resize + minimize + hide)
+ *  - Drag: header üzerinden
+ *  - Resize: native CSS resize: both
+ *  - Persist: localStorage + ResizeObserver
+ *  --------------------------*/
+const HUD = {
+  key: 'tymm_zm_hud_v2',
+  enabled: true,
+  state: {
+    holo:   { x:14, y:14, w:380, h:260, minimized:false, hidden:false, z:60 },
+    mission:{ x:14, y:14, w:360, h:170, minimized:false, hidden:false, z:60 }
+  },
+  drag: null,
+  ro: null,
+  zTop: 60,
+
+  init(){
+    this.load();
+
+    // apply initial layout
+    ['holo','mission'].forEach(k => this.apply(k));
+
+    // wire buttons
+    document.getElementById('holo-min').onclick    = ()=> this.toggleMin('holo');
+    document.getElementById('mission-min').onclick = ()=> this.toggleMin('mission');
+    document.getElementById('holo-hide').onclick   = ()=> this.hide('holo');
+    document.getElementById('mission-hide').onclick= ()=> this.hide('mission');
+
+    document.getElementById('dock-hud').onclick    = ()=> { this.enabled = true; this.updateVisibility(App.state.mode); };
+    document.getElementById('dock-holo').onclick   = ()=> this.show('holo');
+    document.getElementById('dock-mission').onclick= ()=> this.show('mission');
+
+    // drag: pointer + mouse fallback (pointer works on modern browsers, mouse fallback for edge cases)
+    this.bindDrag('holo');
+    this.bindDrag('mission');
+
+    // persist resize via ResizeObserver
+    this.ro = new ResizeObserver(entries=>{
+      for(const ent of entries){
+        const el = ent.target;
+        const kind = el.dataset.kind;
+        if(!kind) continue;
+        if(this.state[kind].minimized) continue;
+
+        // contentRect excludes borders; use getBoundingClientRect for better accuracy
+        const r = el.getBoundingClientRect();
+        this.state[kind].w = Math.round(r.width);
+        this.state[kind].h = Math.round(r.height);
+        this.clampToBounds(kind);
+        this.apply(kind);
+        this.save();
+      }
+    });
+    ['holo','mission'].forEach(k=>{
+      const el = this.el(k);
+      this.ro.observe(el);
+    });
+
+    window.addEventListener('resize', ()=>{
+      this.clampToBounds('holo');
+      this.clampToBounds('mission');
+      this.apply('holo');
+      this.apply('mission');
+    });
+  },
+
+  el(kind){
+    return document.getElementById(kind === 'holo' ? 'holo-overlay' : 'mission-overlay');
+  },
+
+  load(){
+    try{
+      const raw = localStorage.getItem(this.key);
+      if(!raw) return;
+      const saved = JSON.parse(raw);
+      if(saved && saved.holo && saved.mission){
+        this.state.holo   = {...this.state.holo, ...saved.holo};
+        this.state.mission= {...this.state.mission, ...saved.mission};
+        this.enabled = (saved.enabled !== undefined) ? !!saved.enabled : true;
+        this.zTop = Math.max(this.state.holo.z||60, this.state.mission.z||60, 60);
+      }
+    }catch(e){}
+  },
+
+  save(){
+    try{
+      localStorage.setItem(this.key, JSON.stringify({ ...this.state, enabled:this.enabled }));
+    }catch(e){}
+  },
+
+  bringFront(kind){
+    this.zTop += 1;
+    this.state[kind].z = this.zTop;
+    this.apply(kind);
+    this.save();
+  },
+
+  clampToBounds(kind){
+    const container = document.getElementById('sim-container');
+    const c = container.getBoundingClientRect();
+    const s = this.state[kind];
+
+    const w = Math.min(s.w, c.width - 16);
+    const h = Math.min(s.h, c.height - 16);
+
+    const maxX = Math.max(8, c.width  - w - 8);
+    const maxY = Math.max(8, c.height - h - 8);
+
+    s.x = Math.max(8, Math.min(maxX, s.x));
+    s.y = Math.max(8, Math.min(maxY, s.y));
+    s.w = Math.max(240, Math.round(w));
+    s.h = Math.max(70,  Math.round(h));
+  },
+
+  apply(kind){
+    const el = this.el(kind);
+    const s = this.state[kind];
+
+    // clamp before apply
+    this.clampToBounds(kind);
+
+    el.style.left = s.x + 'px';
+    el.style.top  = s.y + 'px';
+    el.style.width  = s.w + 'px';
+    el.style.height = s.h + 'px';
+    el.style.zIndex = s.z;
+
+    el.classList.toggle('minimized', !!s.minimized);
+
+    // label
+    if(kind === 'holo'){
+      document.getElementById('holo-min').textContent = s.minimized ? 'BÜYÜT' : 'KÜÇÜLT';
+    }else{
+      document.getElementById('mission-min').textContent = s.minimized ? 'BÜYÜT' : 'KÜÇÜLT';
+    }
+  },
+
+  show(kind){
+    this.enabled = true;
+    this.state[kind].hidden = false;
+    this.state[kind].minimized = false;
+    this.bringFront(kind);
+    this.updateVisibility(App.state.mode);
+    this.save();
+  },
+
+  hide(kind){
+    this.state[kind].hidden = true;
+    this.updateVisibility(App.state.mode);
+    this.save();
+  },
+
+  toggleMin(kind){
+    this.state[kind].minimized = !this.state[kind].minimized;
+    // minimized iken kullanıcı yanlışlıkla resize yapmasın
+    const el = this.el(kind);
+    if(this.state[kind].minimized){
+      el.style.width = el.getBoundingClientRect().width + 'px';
+      el.style.height = 'auto';
+    }else{
+      el.style.height = this.state[kind].h + 'px';
+    }
+    this.apply(kind);
+    this.save();
+  },
+
+  updateVisibility(mode){
+    const holoEl = this.el('holo');
+    const misEl  = this.el('mission');
+
+    const showHolo = (mode === 'holo')  && this.enabled && !this.state.holo.hidden;
+    const showMis  = (mode === 'deniz') && this.enabled && !this.state.mission.hidden;
+
+    holoEl.classList.toggle('hidden', !showHolo);
+    misEl.classList.toggle('hidden', !showMis);
+
+    // Dock logic
+    const dock = document.getElementById('hud-dock');
+    const btnHud = document.getElementById('dock-hud');
+    const btnH = document.getElementById('dock-holo');
+    const btnM = document.getElementById('dock-mission');
+
+    const needHud = !this.enabled;
+    const needH = (mode === 'holo')  && (needHud || this.state.holo.hidden);
+    const needM = (mode === 'deniz') && (needHud || this.state.mission.hidden);
+
+    btnHud.classList.toggle('hidden', !needHud);
+    btnH.classList.toggle('hidden', !needH);
+    btnM.classList.toggle('hidden', !needM);
+
+    dock.classList.toggle('hidden', !(needHud || needH || needM));
+  },
+
+  bindDrag(kind){
+    const el = this.el(kind);
+    const head = el.querySelector('.hud-head');
+
+    const start = (clientX, clientY)=>{
+      const container = document.getElementById('sim-container');
+      const c = container.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      this.bringFront(kind);
+
+      this.drag = {
+        kind,
+        startX: clientX,
+        startY: clientY,
+        origX: r.left - c.left,
+        origY: r.top  - c.top,
+        cW: c.width,
+        cH: c.height
+      };
+    };
+
+    const move = (clientX, clientY)=>{
+      if(!this.drag || this.drag.kind !== kind) return;
+      const s = this.state[kind];
+
+      const dx = clientX - this.drag.startX;
+      const dy = clientY - this.drag.startY;
+
+      const w = this.el(kind).getBoundingClientRect().width;
+      const h = this.el(kind).getBoundingClientRect().height;
+
+      let nx = this.drag.origX + dx;
+      let ny = this.drag.origY + dy;
+
+      const maxX = Math.max(8, this.drag.cW - w - 8);
+      const maxY = Math.max(8, this.drag.cH - h - 8);
+
+      nx = Math.max(8, Math.min(maxX, nx));
+      ny = Math.max(8, Math.min(maxY, ny));
+
+      s.x = Math.round(nx);
+      s.y = Math.round(ny);
+
+      this.apply(kind);
+      this.save();
+    };
+
+    const end = ()=>{
+      if(this.drag && this.drag.kind === kind) this.drag = null;
+    };
+
+    // Pointer events
+    head.addEventListener('pointerdown', (e)=>{
+      if(e.target.closest('button')) return; // buttons shouldn't start drag
+      e.preventDefault();
+      start(e.clientX, e.clientY);
+
+      const onMove = (ev)=> move(ev.clientX, ev.clientY);
+      const onUp = ()=>{
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        end();
+      };
+
+      window.addEventListener('pointermove', onMove, {passive:false});
+      window.addEventListener('pointerup', onUp, {passive:true});
+    });
+
+    // Mouse fallback (rarely needed)
+    head.addEventListener('mousedown', (e)=>{
+      if(e.target.closest('button')) return;
+      e.preventDefault();
+      start(e.clientX, e.clientY);
+
+      const onMove = (ev)=> move(ev.clientX, ev.clientY);
+      const onUp = ()=>{
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        end();
+      };
+
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    });
+  }
+};
+
+/** ---------------------------
+ *  APP
+ *  --------------------------*/
+const App = {
+  canvas: null,
+  ctx: null,
+  dpr: 1,
+  animId: null,
+  missionInterval: null,
+
+  overlaysEnabled: true,
+  overlayDetail: { mission:false, holo:false },
+
+  state:{
+    currentSci: 0,
+    mode: 'holo',           // holo | deniz
+    simData: {},
+    timer: 0,
+    missionComplete: false,
+    repaired: new Set()
+  },
+
+  start(){
+    document.getElementById('intro-modal').classList.add('hidden');
+
+    this.canvas = document.getElementById('experimentCanvas');
+    this.ctx = this.canvas.getContext('2d', { alpha: true });
+
+    document.getElementById('repair-total').textContent = Scientists.length;
+
+    this.resize();
+    window.addEventListener('resize', ()=> this.resize());
+
+    this.renderTimeline();
+    this.loadScientist(0);
+
+    // HUD init AFTER elements exist and after first scientist load (so labels exist)
+    HUD.init();
+    HUD.enabled = this.overlaysEnabled;
+    HUD.updateVisibility(this.state.mode);
+
+    // Ensure mode reflects intro selection
+    this.setMode(this.state.mode, {silent:true});
+  },
+
+  openIntro(){
+    document.getElementById('intro-modal').classList.remove('hidden');
+    this.setIntroMode(this.state.mode);
+  },
+
+  setIntroMode(mode){
+    const holoBtn = document.getElementById('seg-holo');
+    const denizBtn = document.getElementById('seg-deniz');
+    holoBtn.classList.toggle('active', mode==='holo');
+    denizBtn.classList.toggle('active', mode==='deniz');
+
+    const title = document.getElementById('intro-tip-title');
+    const body  = document.getElementById('intro-tip-body');
+    if(mode==='holo'){
+      title.textContent = 'HOLO-G: Serbest inceleme';
+      body.innerHTML = 'Bir deneyi seç, kaydırıcıyı değiştir, sonucu gözlemle. Üstteki <b>HOLO-G NOTU</b> kısa rehberlik verir.';
+    }else{
+      title.textContent = 'DENİZ: Süreli görev';
+      body.innerHTML = 'Zaman sapmasını onarmak için hedefi <b>süre bitmeden</b> yakala. Görev metni üstte HUD olarak görünür.';
+    }
+    this.state.mode = mode;
+  },
+
+  resize(){
+    const container = document.getElementById('sim-container');
+    const rect = container.getBoundingClientRect();
+
+    this.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1)); // cap for perf
+    this.canvas.width  = Math.floor(rect.width  * this.dpr);
+    this.canvas.height = Math.floor(rect.height * this.dpr);
+    this.canvas.style.width  = rect.width + 'px';
+    this.canvas.style.height = rect.height + 'px';
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    const sci = Scientists[this.state.currentSci];
+    if(sci && sci.experiment === 'relativity' && this.state.simData){
+      this.state.simData.gridPts = this.buildGridPoints(rect.width, rect.height, this.state.simData.gridStep || 40);
+    }
+  },
+
+  setMode(mode, opts={}){
+    if(mode !== 'holo' && mode !== 'deniz') return;
+
+    // leaving deniz -> stop timer
+    if(this.state.mode === 'deniz' && mode !== 'deniz'){
+      if(this.missionInterval) clearInterval(this.missionInterval);
+      this.missionInterval = null;
+    }
+
+    this.state.mode = mode;
+
+    // segmented controls
+    document.getElementById('btn-holo').classList.toggle('active', mode==='holo');
+    document.getElementById('btn-deniz').classList.toggle('active', mode==='deniz');
+    document.getElementById('seg-holo').classList.toggle('active', mode==='holo');
+    document.getElementById('seg-deniz').classList.toggle('active', mode==='deniz');
+
+    // mode pill
+    const pill = document.getElementById('mode-pill');
+    if(mode==='holo'){
+      pill.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-cyan/30 text-cyber-cyan bg-cyber-cyan/10 tracking-widest";
+      pill.textContent = "MOD: HOLO-G";
+    }else{
+      pill.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-orange/30 text-cyber-orange bg-cyber-orange/10 tracking-widest";
+      pill.textContent = "MOD: DENİZ";
+    }
+
+    // timer visibility
+    document.getElementById('deniz-timer').classList.toggle('hidden', mode!=='deniz');
+
+    // HUD show/hide per mode
+    if(typeof HUD !== 'undefined') HUD.updateVisibility(mode);
+
+    if(mode==='deniz'){
+      this.startMission();
+    }else{
+      this.state.missionComplete = false;
+      document.getElementById('result-msg').classList.add('hidden');
+    }
+  },
+
+  toggleOverlayDetail(kind){
+    if(kind !== 'mission' && kind !== 'holo') return;
+    this.overlayDetail[kind] = !this.overlayDetail[kind];
+
+    if(kind === 'mission'){
+      const hint = document.getElementById('mission-hint');
+      const text = document.getElementById('mission-text');
+      const btn  = document.getElementById('mission-toggle');
+      if(hint) hint.classList.toggle('hidden', !this.overlayDetail.mission);
+      if(text){
+        text.classList.toggle('line-clamp-1', !this.overlayDetail.mission);
+        text.classList.toggle('line-clamp-3', this.overlayDetail.mission);
+      }
+      if(btn) btn.textContent = this.overlayDetail.mission ? 'KISALT' : 'DETAY';
+    }else{
+      const text = document.getElementById('holo-text');
+      const btn  = document.getElementById('holo-toggle');
+      if(text){
+        text.classList.toggle('line-clamp-1', !this.overlayDetail.holo);
+        text.classList.toggle('line-clamp-3', this.overlayDetail.holo);
+      }
+      if(btn) btn.textContent = this.overlayDetail.holo ? 'KISALT' : 'DETAY';
+    }
+  },
+
+  toggleOverlays(){
+    this.overlaysEnabled = !this.overlaysEnabled;
+    if(typeof HUD !== 'undefined'){
+      HUD.enabled = this.overlaysEnabled;
+      HUD.save();
+      HUD.updateVisibility(this.state.mode);
+    }
+  },
+
+  renderTimeline(){
+    const container = document.getElementById('timeline-container');
+    container.innerHTML = '';
+
+    Scientists.forEach((sci, index)=>{
+      const card = document.createElement('div');
+      card.className = 'timeline-card p-4 flex items-center gap-3 border-b border-white/5';
+      card.dataset.index = index;
+      card.innerHTML = `
+        <div class="w-9 h-9 rounded-xl bg-slate-800/70 flex items-center justify-center text-slate-300 border border-white/10">
+          <i class="fa-solid ${sci.icon}"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-slate-200 truncate">${sci.name}</div>
+          <div class="text-[10px] text-slate-500 font-mono truncate">${sci.era}</div>
+        </div>
+        <div class="ml-auto text-[10px] font-mono ${this.state.repaired.has(sci.id) ? 'text-cyber-emerald' : 'text-slate-500'}">
+          ${this.state.repaired.has(sci.id) ? 'ONARILDI' : ''}
+        </div>
+      `;
+      card.addEventListener('click', ()=> this.loadScientist(index));
+      container.appendChild(card);
+    });
+
+    this.refreshTimelineActive();
+  },
+
+  refreshTimelineActive(){
+    document.querySelectorAll('.timeline-card').forEach(c=> c.classList.remove('active'));
+    const active = document.querySelector(`.timeline-card[data-index="${this.state.currentSci}"]`);
+    if(active) active.classList.add('active');
+  },
+
+  loadScientist(index){
+    this.state.currentSci = index;
+    const sci = Scientists[index];
+
+    this.refreshTimelineActive();
+
+    document.getElementById('sci-name').textContent  = sci.name;
+    document.getElementById('sci-era').textContent   = sci.era;
+    document.getElementById('sci-field').textContent = sci.field;
+    document.getElementById('sci-desc').textContent  = sci.desc;
+
+    // Mission HUD content
+    document.getElementById('mission-sci').textContent = sci.name;
+    document.getElementById('mission-text').textContent = sci.mission.text;
+    document.getElementById('mission-hint').textContent = "İpucu: " + sci.mission.hint;
+
+    // Holo HUD content
+    document.getElementById('holo-sci').textContent = sci.name;
+    document.getElementById('holo-sci-name').textContent = sci.name;
+    document.getElementById('holo-sci-meta').textContent = `${sci.era} • ${sci.field}`;
+    document.getElementById('holo-sci-icon').className = `fa-solid ${sci.icon} text-cyber-cyan`;
+
+    const bioEl = document.getElementById('holo-sci-bio');
+    bioEl.innerHTML = '';
+    (sci.about || []).forEach(line=>{
+      const li = document.createElement('li');
+      li.textContent = line;
+      bioEl.appendChild(li);
+    });
+
+    const tagsEl = document.getElementById('holo-tags');
+    tagsEl.innerHTML = '';
+    (sci.holo.tags || []).forEach(t=>{
+      const chip = document.createElement('span');
+      chip.className = 'text-[10px] font-mono px-2 py-0.5 rounded border border-white/10 bg-black/30 text-slate-200/90 tracking-widest';
+      chip.textContent = t.toUpperCase();
+      tagsEl.appendChild(chip);
+    });
+
+    document.getElementById('holo-text').innerHTML = sci.holo.note;
+
+    // reset detail states
+    this.overlayDetail.mission = false;
+    this.overlayDetail.holo = false;
+    document.getElementById('mission-toggle').textContent = 'DETAY';
+    document.getElementById('holo-toggle').textContent = 'DETAY';
+    document.getElementById('mission-hint').classList.add('hidden');
+
+    const mtxt = document.getElementById('mission-text');
+    mtxt.classList.add('line-clamp-1'); mtxt.classList.remove('line-clamp-3');
+
+    const htxt = document.getElementById('holo-text');
+    htxt.classList.add('line-clamp-1'); htxt.classList.remove('line-clamp-3');
+
+    // stop previous animation
+    if(this.animId) cancelAnimationFrame(this.animId);
+
+    // init experiment
+    this.setupExperiment(sci.experiment);
+
+    // wire detail buttons once (safe to reassign)
+    document.getElementById('mission-toggle').onclick = ()=> this.toggleOverlayDetail('mission');
+    document.getElementById('holo-toggle').onclick    = ()=> this.toggleOverlayDetail('holo');
+
+    // if in deniz, reset mission timer
+    if(this.state.mode === 'deniz'){
+      this.startMission();
+    }
+
+    if(typeof HUD !== 'undefined') HUD.updateVisibility(this.state.mode);
+  },
+
+  startMission(){
+    const sci = Scientists[this.state.currentSci];
+
+    this.state.timer = sci.mission.seconds;
+    this.state.missionComplete = false;
+    document.getElementById('result-msg').classList.add('hidden');
+
+    this.updateTimerUI(true);
+
+    if(this.missionInterval) clearInterval(this.missionInterval);
+    this.missionInterval = setInterval(()=>{
+      if(this.state.mode !== 'deniz' || this.state.missionComplete) return;
+
+      this.state.timer -= 1;
+      this.updateTimerUI(false);
+
+      if(this.state.timer <= 0){
+        this.showResult(false);
+        clearInterval(this.missionInterval);
+      }
+    }, 1000);
+  },
+
+  updateTimerUI(force){
+    const t = Math.max(0, this.state.timer);
+    document.getElementById('timer-val').textContent = `00:${String(t).padStart(2,'0')}`;
+
+    const drift = document.getElementById('drift-level');
+    if(t > 10) drift.textContent = 'DÜŞÜK';
+    else if(t > 5) drift.textContent = 'ORTA';
+    else drift.textContent = 'KRİTİK';
+
+    if(force){
+      document.getElementById('deniz-timer').classList.remove('hidden');
+    }
+  },
+
+  checkSuccess(condition){
+    if(this.state.mode === 'deniz' && !this.state.missionComplete && condition){
+      this.state.missionComplete = true;
+      if(this.missionInterval) clearInterval(this.missionInterval);
+      setTimeout(()=> this.showResult(true), 450);
+    }
+  },
+
+  showResult(success){
+    const modal = document.getElementById('result-msg');
+    const title = document.getElementById('res-title');
+    const desc  = document.getElementById('res-desc');
+    const icon  = document.getElementById('res-icon');
+    const sci   = Scientists[this.state.currentSci];
+
+    modal.classList.remove('hidden');
+
+    if(success){
+      title.textContent = "GÖREV BAŞARILI";
+      title.className = "text-3xl font-tech text-emerald-400 mb-2";
+      desc.innerHTML = `Veri akışı senkronize edildi. <span class="text-cyber-cyan font-bold">${sci.name}</span> dönemi onarıldı.`;
+      icon.className = "fa-solid fa-circle-check text-6xl text-emerald-400 mb-4";
+
+      this.state.repaired.add(sci.id);
+      document.getElementById('repair-count').textContent = this.state.repaired.size;
+      this.renderTimeline();
+    }else{
+      title.textContent = "BAŞARISIZ";
+      title.className = "text-3xl font-tech text-cyber-red mb-2";
+      desc.textContent = "Zaman sapması kritik seviyede. Parametreyi daha hızlı doğru aralığa getir.";
+      icon.className = "fa-solid fa-triangle-exclamation text-6xl text-cyber-red mb-4";
+    }
+  },
+
+  nextOrRetry(){
+    document.getElementById('result-msg').classList.add('hidden');
+    if(this.state.missionComplete){
+      const next = (this.state.currentSci + 1) % Scientists.length;
+      this.loadScientist(next);
+    }
+    if(this.state.mode === 'deniz'){
+      this.startMission();
+    }
+  },
+
+  retryOnly(){
+    document.getElementById('result-msg').classList.add('hidden');
+    if(this.state.mode === 'deniz') this.startMission();
+  },
+
+  /** ---------------------------
+   *  EXPERIMENTS
+   *  --------------------------*/
+  setupExperiment(type){
+    this.state.simData = { t:0 };
+
+    const controls = document.getElementById('controls-area');
+    controls.innerHTML = '';
+
+    const addSlider = ({label, min, max, step=1, value, valueSuffix='', onChange}) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'flex-1 min-w-[220px]';
+
+      const head = document.createElement('div');
+      head.className = 'flex justify-between text-xs text-slate-400 mb-1 font-bold';
+      const left = document.createElement('span'); left.textContent = label;
+      const right = document.createElement('span'); right.className='font-mono text-slate-200';
+      right.textContent = `${value}${valueSuffix}`;
+      head.appendChild(left); head.appendChild(right);
+
+      const input = document.createElement('input');
+      input.type = 'range';
+      input.min = min; input.max = max; input.step = step; input.value = value;
+
+      input.addEventListener('input', ()=>{
+        right.textContent = `${input.value}${valueSuffix}`;
+        onChange(input.value);
+      });
+
+      wrap.appendChild(head);
+      wrap.appendChild(input);
+      controls.appendChild(wrap);
+      return input;
+    };
+
+    document.getElementById('control-caption').textContent = 'Kaydırıcıyı değiştirerek deneyi çalıştır.';
+
+    if(type === 'optics'){
+      this.state.simData.candleX = 120;
+      addSlider({
+        label:'MUM KONUMU',
+        min:60, max:420, step:1,
+        value:this.state.simData.candleX,
+        onChange:(v)=> this.state.simData.candleX = parseInt(v,10)
+      });
+
+      this.loop = ()=>{
+        const ctx = this.ctx;
+        const w = this.canvas.clientWidth;
+        const h = this.canvas.clientHeight;
+
+        const cx = this.state.simData.candleX;
+        const cy = h/2;
+
+        ctx.clearRect(0,0,w,h);
+        this.drawGrid(ctx,w,h);
+
+        const wallX = w/2;
+        const screenX = w - 100;
+
+        ctx.fillStyle = "#1e293b"; ctx.fillRect(wallX,0,10,h);
+        ctx.fillStyle = "#000"; ctx.fillRect(wallX, cy-6, 10, 12);
+
+        ctx.fillStyle = "#cbd5e1"; ctx.fillRect(screenX, cy-160, 5, 320);
+
+        this.drawCandle(ctx, cx, cy+60, 1);
+
+        ctx.strokeStyle = "rgba(255, 200, 0, 0.55)";
+        ctx.lineWidth = 2;
+
+        const flameTopY = cy + 60 - 42;
+        const flameBotY = cy + 60;
+
+        const screenYTop = this.rayProjectY(cx, flameTopY, wallX, cy, screenX);
+        const screenYBot = this.rayProjectY(cx, flameBotY, wallX, cy, screenX);
+
+        ctx.beginPath(); ctx.moveTo(cx, flameTopY); ctx.lineTo(screenX, screenYTop); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, flameBotY); ctx.lineTo(screenX, screenYBot); ctx.stroke();
+
+        const imgH = Math.abs(screenYBot - screenYTop);
+        const imgY = Math.min(screenYTop, screenYBot);
+
+        ctx.fillStyle = "rgba(255, 165, 0, 0.45)";
+        ctx.fillRect(screenX+5, imgY, 10, imgH);
+
+        ctx.fillStyle = "#fff"; ctx.font = "12px monospace";
+        ctx.fillText("NESNE", cx-18, cy+90);
+        ctx.fillText("GÖRÜNTÜ (TERS)", screenX-30, cy+185);
+
+        const ok = (cx > 210 && cx < 255);
+        this.checkSuccess(ok);
+        this.updateHudTexts(ok);
+      };
+
+    }else if(type === 'balance'){
+      this.state.simData.weight = 1.0;
+      addSlider({
+        label:'KARŞI AĞIRLIK',
+        min:1, max:10, step:0.1,
+        value:this.state.simData.weight,
+        onChange:(v)=> this.state.simData.weight = parseFloat(v)
+      });
+
+      this.loop = ()=>{
+        const ctx = this.ctx;
+        const w = this.canvas.clientWidth;
+        const h = this.canvas.clientHeight;
+
+        ctx.clearRect(0,0,w,h);
+        this.drawGrid(ctx,w,h);
+
+        const userW = this.state.simData.weight;
+        const targetW = 5.5;
+
+        const cx = w/2, cy = h/2 - 60;
+
+        let angle = (targetW - userW) * 5;
+        angle = Math.max(-30, Math.min(30, angle));
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        ctx.fillStyle = "#475569";
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-22, 210); ctx.lineTo(22, 210); ctx.fill();
+
+        ctx.rotate(angle * Math.PI / 180);
+        ctx.fillStyle = "#d97706"; ctx.fillRect(-160, -6, 320, 12);
+
+        this.drawPan(ctx, -160, 0, '#eab308', 'REFERANS');
+        this.drawPan(ctx,  160, 0, '#94a3b8', 'AYAR');
+
+        ctx.restore();
+
+        ctx.fillStyle = "#fff"; ctx.font = "12px monospace";
+        ctx.fillText("Açı: " + angle.toFixed(1) + "°", 24, 30);
+
+        const ok = Math.abs(angle) < 2.0;
+        this.checkSuccess(ok);
+        this.updateHudTexts(ok);
+      };
+
+    }else if(type === 'prism'){
+      this.state.simData.angle = 0;
+      addSlider({
+        label:'GELİŞ AÇISI',
+        min:-30, max:30, step:1,
+        value:this.state.simData.angle,
+        valueSuffix:'°',
+        onChange:(v)=> this.state.simData.angle = parseInt(v,10)
+      });
+
+      this.loop = ()=>{
+        const ctx = this.ctx;
+        const w = this.canvas.clientWidth;
+        const h = this.canvas.clientHeight;
+
+        ctx.clearRect(0,0,w,h);
+        ctx.fillStyle = "rgba(0,0,0,0.90)";
+        ctx.fillRect(0,0,w,h);
+
+        const ang = this.state.simData.angle;
+        const cx = w/2, cy = h/2;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ang * Math.PI / 180);
+        ctx.beginPath();
+        ctx.moveTo(0, -70); ctx.lineTo(-70, 70); ctx.lineTo(70, 70); ctx.closePath();
+        ctx.fillStyle = "rgba(255,255,255,0.10)";
+        ctx.strokeStyle = "rgba(255,255,255,0.50)";
+        ctx.lineWidth = 2;
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(cx-28, cy); ctx.stroke();
+
+        const colors = ['red','orange','yellow','green','deepskyblue','indigo','violet'];
+        const isValid = Math.abs(ang) < 15;
+
+        colors.forEach((c,i)=>{
+          ctx.strokeStyle = isValid ? c : "rgba(255,255,255,0.55)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx-28, cy);
+          const spread = isValid ? (i-3)*16 : (i-3)*3;
+          ctx.lineTo(w, cy + spread + (ang*2));
+          ctx.stroke();
+        });
+
+        const ok = Math.abs(ang) < 5;
+        this.checkSuccess(ok);
+        this.updateHudTexts(ok);
+      };
+
+    }else if(type === 'relativity'){
+      this.state.simData.mass = 20;
+      addSlider({
+        label:'GEZEGEN KÜTLESİ',
+        min:10, max:100, step:1,
+        value:this.state.simData.mass,
+        onChange:(v)=> this.state.simData.mass = parseInt(v,10)
+      });
+
+      const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+      this.state.simData.gridStep = 40;
+      this.state.simData.gridPts = this.buildGridPoints(w, h, this.state.simData.gridStep);
+
+      this.loop = ()=>{
+        const ctx = this.ctx;
+        const w = this.canvas.clientWidth;
+        const h = this.canvas.clientHeight;
+
+        ctx.clearRect(0,0,w,h);
+
+        const mass = this.state.simData.mass;
+        const cx = w/2, cy = h/2;
+
+        ctx.fillStyle = "rgba(0,0,0,0.80)";
+        ctx.fillRect(0,0,w,h);
+
+        ctx.fillStyle = "rgba(59,130,246,0.55)";
+        const pts = this.state.simData.gridPts;
+        for(let i=0;i<pts.length;i++){
+          const p = pts[i];
+          const dx = p.x - cx, dy = p.y - cy;
+          const dist2 = dx*dx + dy*dy + 1000;
+          const pull = Math.max(0, (mass * 1100) / dist2);
+          const invDist = 1/Math.sqrt(dx*dx + dy*dy + 1);
+          const nx = p.x - dx * pull * invDist;
+          const ny = p.y - dy * pull * invDist;
+          ctx.fillRect(nx-1, ny-1, 2, 2);
+        }
+
+        const r = 10 + mass/2;
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        grad.addColorStop(0, '#3b82f6'); grad.addColorStop(1, '#1e3a8a');
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2);
+        ctx.fillStyle = grad; ctx.fill();
+
+        const t = performance.now() * 0.002 * (mass/50);
+        const orbitR = 160 - mass;
+        const ox = cx + Math.cos(t) * orbitR;
+        const oy = cy + Math.sin(t) * orbitR;
+
+        ctx.fillStyle = "white";
+        ctx.beginPath(); ctx.arc(ox, oy, 4, 0, Math.PI*2); ctx.fill();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.20)";
+        ctx.beginPath(); ctx.arc(cx, cy, orbitR, 0, Math.PI*2); ctx.stroke();
+
+        const ok = mass > 80;
+        this.checkSuccess(ok);
+        this.updateHudTexts(ok);
+      };
+    }
+
+    const animate = ()=>{
+      this.loop();
+      this.animId = requestAnimationFrame(animate);
+    };
+    animate();
+
+    this.updateHudTexts(false);
+  },
+
+  updateHudTexts(isOk){
+    const sci = Scientists[this.state.currentSci];
+
+    if(this.state.mode === 'holo'){
+      const t = document.getElementById('holo-text');
+      if(isOk){
+        t.innerHTML = sci.holo.note + ` <span class="text-emerald-300 font-bold">Gözlem:</span> Sistem beklenen aralıkta.`;
+      }else{
+        t.innerHTML = sci.holo.note;
+      }
+    }else{
+      if(this.state.timer <= 5 && !this.state.missionComplete){
+        document.getElementById('mission-hint').innerHTML =
+          `İpucu: <span class="text-cyber-orange font-bold">KRİTİK!</span> ${sci.mission.hint}`;
+      }else{
+        document.getElementById('mission-hint').textContent = "İpucu: " + sci.mission.hint;
+      }
+    }
+
+    if(typeof HUD !== 'undefined') HUD.updateVisibility(this.state.mode);
+  },
+
+  /** ---------------------------
+   *  Drawing helpers
+   *  --------------------------*/
+  drawGrid(ctx, w, h){
+    ctx.strokeStyle = "rgba(255,255,255,0.05)";
+    ctx.lineWidth = 1;
+    for(let i=0;i<w;i+=40){ ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,h); ctx.stroke(); }
+    for(let i=0;i<h;i+=40){ ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(w,i); ctx.stroke(); }
+  },
+
+  drawCandle(ctx, x, y){
+    ctx.fillStyle = "#fef3c7"; ctx.fillRect(x-6, y-32, 12, 32);
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath(); ctx.ellipse(x, y-44, 5, 12, 0, 0, Math.PI*2); ctx.fill();
+  },
+
+  drawPan(ctx, x, y, color, label){
+    ctx.strokeStyle = "#94a3b8";
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y+90); ctx.stroke();
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y+100, 16, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "10px sans-serif"; ctx.textAlign="center"; ctx.fillText(label, x, y+130);
+  },
+
+  rayProjectY(x0, y0, x1, y1, x2){
+    const dx = (x1 - x0);
+    if(Math.abs(dx) < 1e-6) return y1;
+    const m = (y1 - y0) / dx;
+    return m * (x2 - x1) + y1;
+  },
+
+  buildGridPoints(w, h, step){
+    const pts = [];
+    for(let x=0; x<=w; x+=step){
+      for(let y=0; y<=h; y+=step){
+        pts.push({x,y});
+      }
+    }
+    return pts;
+  }
+};
+</script>
+</body>
+</html>

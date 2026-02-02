@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TYMM Fizik • Pascal Prensibi</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet"/>
+
+  <script>
+    window.tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { tech: ['Orbitron', 'sans-serif'], mono: ['Share Tech Mono', 'monospace'], body: ['Rajdhani', 'sans-serif'] },
+          colors: { cyber: { bg: '#020617', cyan: '#00f3ff', blue: '#3b82f6', orange: '#f97316', emerald: '#10b981', red: '#ef4444' } },
+          boxShadow: { glow: '0 0 20px rgba(0,243,255,0.1)' }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root{ color-scheme: dark; }
+    body { background-color: #020617; color: #e2e8f0; overflow: hidden; font-size: 14px; }
+    
+    .glass-panel {
+      background: rgba(13, 20, 40, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.15);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+    }
+
+    input[type=range] { -webkit-appearance: none; background: transparent; height: 4px; width: 100%; cursor: pointer; border-radius: 99px; background: rgba(255,255,255,0.2); }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; height: 14px; width: 14px; background: #00f3ff;
+      border: 2px solid #fff; border-radius: 50%; margin-top: -5px;
+      box-shadow: 0 0 8px #00f3ff; transition: transform 0.1s;
+    }
+    input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
+
+    .scan-line { position: absolute; width: 100%; height: 2px; background: rgba(0,243,255,0.05); top: 0; animation: scan 8s linear infinite; pointer-events: none; }
+    @keyframes scan { 0% { top: 0%; } 100% { top: 100%; } }
+  </style>
+</head>
+
+<body class="font-body selection:bg-cyber-cyan selection:text-black">
+
+  <div class="absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-slate-950 via-[#020617] to-black">
+    <div class="scan-line"></div>
+    <canvas id="simCanvas"></canvas>
+  </div>
+
+  <div class="absolute inset-0 z-20 pointer-events-none p-4 flex flex-col justify-between">
+    
+    <div class="flex justify-between items-center pointer-events-auto">
+      <div>
+        <h1 class="font-tech text-2xl text-white tracking-widest drop-shadow-lg">HİDROLİK<span class="text-cyber-blue">GÜÇ</span></h1>
+      </div>
+    </div>
+
+    <div class="flex-1 relative w-full mt-2">
+      
+      <div id="theory-panel" class="absolute left-0 top-4 w-[360px] glass-panel rounded-xl p-6 border-l-4 border-cyber-cyan pointer-events-auto transition-all duration-300">
+        <h2 class="text-xl font-tech text-white mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-book-open text-cyber-cyan"></i> PASCAL PRENSİBİ
+        </h2>
+        <p class="text-slate-200 text-xs leading-relaxed mb-4">
+          Kapalı bir kaptaki <strong class="text-blue-400">suya</strong> uygulanan basınç, kabın her noktasına <strong class="text-cyber-cyan">eşit büyüklükte</strong> iletilir.
+        </p>
+        
+        <div class="bg-black/50 rounded-lg p-3 border border-white/10 space-y-3">
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400 font-mono text-xs">BASINÇ</span>
+            <span class="text-white font-mono font-bold text-sm">P₁ = P₂</span>
+          </div>
+          <div class="w-full h-px bg-white/10"></div>
+          <div class="flex justify-between items-center">
+             <span class="text-slate-400 font-mono text-xs">KUVVET</span>
+             <span class="text-white font-mono font-bold text-sm">F₂ = F₁ · (A₂/A₁)</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="controls-panel" class="absolute right-0 top-0 w-[280px] glass-panel rounded-xl p-4 border-r-4 border-cyber-orange pointer-events-auto hidden transition-all duration-300">
+        <div class="flex justify-between items-center mb-3 border-b border-white/10 pb-2">
+          <h2 class="text-sm font-tech text-white">KONTROL ÜNİTESİ</h2>
+          <span class="text-[9px] bg-cyber-orange/10 text-cyber-orange px-1.5 py-0.5 rounded border border-cyber-orange/30 tracking-wider">MANUEL</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mb-4">
+            <div class="bg-white/5 p-2 rounded-lg text-center border border-white/5">
+                <div class="text-[9px] text-slate-400 font-bold mb-0.5">HEDEF</div>
+                <div class="text-xs font-mono text-white font-bold" id="target-load-disp">4000 N</div>
+            </div>
+            <div class="bg-white/5 p-2 rounded-lg text-center border border-white/5">
+                <div class="text-[9px] text-slate-400 font-bold mb-0.5">DURUM</div>
+                <div class="text-xs font-mono font-bold" id="preview-status">--</div>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-[10px] font-bold text-slate-300 mb-1"><span>GİRİŞ ALANI (A₁)</span><span class="text-cyber-cyan font-mono" id="disp-a1">2 m²</span></div>
+            <input type="range" id="inp-a1" min="1" max="5" step="0.5" value="2" oninput="App.updateValues()">
+          </div>
+          <div>
+            <div class="flex justify-between text-[10px] font-bold text-slate-300 mb-1"><span>ÇIKIŞ ALANI (A₂)</span><span class="text-cyber-cyan font-mono" id="disp-a2">4 m²</span></div>
+            <input type="range" id="inp-a2" min="2" max="10" step="1" value="4" oninput="App.updateValues()">
+          </div>
+          <div>
+            <div class="flex justify-between text-[10px] font-bold text-slate-300 mb-1"><span>KUVVET (F₁)</span><span class="text-cyber-orange font-mono" id="disp-f1">800 N</span></div>
+            <input type="range" id="inp-f1" min="100" max="2000" step="100" value="800" oninput="App.updateValues()">
+          </div>
+        </div>
+
+        <div class="mt-4 pt-2 border-t border-white/10 flex justify-between items-center">
+             <span class="text-[10px] font-bold text-slate-400">TAHMİNİ F₂</span>
+             <span class="text-sm font-mono text-white font-bold" id="disp-f2">1600 N</span>
+        </div>
+
+        <button onclick="App.runSimulation()" class="mt-4 w-full py-2.5 bg-gradient-to-r from-orange-600 to-red-600 hover:brightness-110 text-white font-bold font-tech text-xs rounded-lg shadow-lg transition-transform active:scale-95 tracking-widest border border-white/10">
+          SİSTEMİ BAŞLAT
+        </button>
+      </div>
+    </div>
+
+    <div class="pointer-events-auto absolute bottom-6 left-6">
+        <div class="glass-panel p-1.5 rounded-xl flex items-center gap-3 border border-white/10">
+            <div class="flex items-center gap-2 pl-3">
+                <div class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]" id="status-dot"></div>
+                <div class="flex flex-col">
+                    <span class="text-[8px] text-slate-500 font-bold tracking-wider">DURUM</span>
+                    <span id="sim-status" class="text-white font-bold text-xs">HAZIR</span>
+                </div>
+            </div>
+            <div class="w-px h-8 bg-white/10"></div>
+            <div class="flex bg-black/40 rounded-lg p-1 gap-1">
+                <button onclick="App.setMode('holo')" id="btn-holo" class="px-4 py-1.5 rounded-md text-xs font-bold font-tech transition-all">HOLO-G</button>
+                <button onclick="App.setMode('deniz')" id="btn-deniz" class="px-4 py-1.5 rounded-md text-xs font-bold font-tech transition-all text-slate-400 hover:text-white">DENİZ</button>
+            </div>
+        </div>
+    </div>
+  </div>
+
+  <div id="result-modal" class="fixed inset-0 z-50 bg-black/90 hidden flex flex-col items-center justify-center pointer-events-auto backdrop-blur-sm">
+    <i id="res-icon" class="fa-solid fa-check-circle text-5xl text-emerald-500 mb-3 animate-bounce"></i>
+    <h2 id="res-title" class="text-2xl font-tech text-white mb-2">BAŞARILI</h2>
+    <p id="res-desc" class="text-slate-300 font-mono text-sm mb-6 text-center max-w-sm">Yük başarıyla kaldırıldı.</p>
+    <button onclick="App.resetSim()" class="px-6 py-2 bg-white/10 border border-white/20 hover:bg-white/20 text-white rounded-lg text-xs font-bold tracking-widest transition">DEVAM ET</button>
+  </div>
+
+<script>
+const App = {
+  canvas: document.getElementById('simCanvas'), ctx: null, mode: 'holo',
+  a1: 2, a2: 4, f1: 800, targetLoad: 4000,
+  p1: 0, p2: 0, animating: false, autoLoopAngle: 0,
+  maxStrokeInput: 90, maxStrokeOutput: 85,
+  loadType: 0,
+  bubbles: [], // Baloncuklar için dizi
+
+  init() {
+    this.ctx = this.canvas.getContext('2d');
+    this.initBubbles();
+    window.addEventListener('resize', () => this.resize());
+    this.resize(); this.updateValues();
+    const loop = () => { this.update(); this.draw(); requestAnimationFrame(loop); };
+    loop();
+  },
+  
+  initBubbles() {
+    // Rastgele baloncuklar oluştur
+    this.bubbles = [];
+    for(let i=0; i<30; i++) {
+        this.bubbles.push({
+            x: Math.random(),
+            y: Math.random(),
+            size: Math.random() * 2 + 0.5,
+            speed: Math.random() * 0.2 + 0.05
+        });
+    }
+  },
+  
+  resize() { this.canvas.width = window.innerWidth; this.canvas.height = window.innerHeight; },
+
+  setMode(newMode) {
+    this.mode = newMode;
+    const theory = document.getElementById('theory-panel');
+    const controls = document.getElementById('controls-panel');
+    const btnHolo = document.getElementById('btn-holo');
+    const btnDeniz = document.getElementById('btn-deniz');
+
+    if (newMode === 'holo') {
+      theory.classList.remove('hidden'); controls.classList.add('hidden');
+      btnHolo.className = "px-4 py-1.5 rounded-md text-xs font-bold font-tech transition-all bg-cyber-cyan/20 text-cyber-cyan border border-cyber-cyan/50 shadow-[0_0_10px_rgba(0,243,255,0.2)]";
+      btnDeniz.className = "px-4 py-1.5 rounded-md text-xs font-bold font-tech transition-all text-slate-500 hover:text-white hover:bg-white/5";
+    } else {
+      theory.classList.add('hidden'); controls.classList.remove('hidden');
+      btnDeniz.className = "px-4 py-1.5 rounded-md text-xs font-bold font-tech transition-all bg-cyber-orange/20 text-cyber-orange border border-cyber-orange/50 shadow-[0_0_10px_rgba(249,115,22,0.2)]";
+      btnHolo.className = "px-4 py-1.5 rounded-md text-xs font-bold font-tech transition-all text-slate-500 hover:text-white hover:bg-white/5";
+      this.loadType = Math.floor(Math.random() * 3);
+    }
+    this.resetSim();
+  },
+
+  updateValues() {
+    this.a1 = parseFloat(document.getElementById('inp-a1').value);
+    this.a2 = parseFloat(document.getElementById('inp-a2').value);
+    this.f1 = parseInt(document.getElementById('inp-f1').value);
+    document.getElementById('disp-a1').textContent = this.a1 + " m²";
+    document.getElementById('disp-a2').textContent = this.a2 + " m²";
+    document.getElementById('disp-f1').textContent = this.f1 + " N";
+
+    const f2 = Math.round(this.f1 * (this.a2 / this.a1));
+    document.getElementById('disp-f2').textContent = f2 + " N";
+    const statusEl = document.getElementById('preview-status');
+    const f2El = document.getElementById('disp-f2');
+
+    if (f2 >= this.targetLoad) {
+      f2El.className = "text-sm font-mono font-bold text-emerald-400";
+      statusEl.textContent = "YETERLİ"; statusEl.className = "text-emerald-400 text-xs font-mono font-bold";
+    } else {
+      f2El.className = "text-sm font-mono font-bold text-red-500";
+      statusEl.textContent = "YETERSİZ"; statusEl.className = "text-red-500 text-xs font-mono font-bold";
+    }
+  },
+
+  runSimulation() {
+    if (this.mode !== 'deniz' || this.animating) return;
+    this.animating = true;
+    document.getElementById('sim-status').textContent = "ÇALIŞIYOR";
+    document.getElementById('status-dot').className = "w-2 h-2 rounded-full bg-cyber-orange animate-ping";
+  },
+  resetSim() {
+    this.p1 = 0; this.p2 = 0; this.animating = false;
+    document.getElementById('result-modal').classList.add('hidden');
+    document.getElementById('sim-status').textContent = "HAZIR";
+    document.getElementById('status-dot').className = "w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]";
+  },
+
+  update() {
+    // Baloncuk hareketi
+    this.bubbles.forEach(b => {
+        b.y -= b.speed;
+        if(b.y < 0) b.y = 1; // Aşağıdan tekrar başlat
+    });
+
+    if (this.mode === 'holo') {
+      this.autoLoopAngle += 0.02; 
+      const val = (Math.sin(this.autoLoopAngle) + 1) / 2; 
+      this.p1 = val * 60; this.p2 = val * 30;
+    } 
+    else if (this.mode === 'deniz' && this.animating) {
+      const f2 = this.f1 * (this.a2 / this.a1);
+      const isSuccess = f2 >= this.targetLoad;
+      const ratio = this.a1 / this.a2;
+      const speed = 1.0; 
+
+      if (this.p1 < this.maxStrokeInput) {
+        this.p1 = Math.min(this.p1 + speed, this.maxStrokeInput);
+        if (isSuccess) {
+          if (this.p2 < this.maxStrokeOutput) { this.p2 += speed * ratio; this.p2 = Math.min(this.p2, this.maxStrokeOutput); }
+        } else {
+          if(this.p1 < 30) this.p2 = Math.min(this.p2 + 0.2, 8); else if (this.p1 < 60) this.p2 = Math.max(this.p2 - 0.1, 0);
+        }
+      } else {
+        this.animating = false;
+        this.showResult(isSuccess && this.p2 > 10, Math.round(f2));
+      }
+    }
+  },
+
+  showResult(success, val) {
+    const modal = document.getElementById('result-modal');
+    const title = document.getElementById('res-title'); const desc = document.getElementById('res-desc'); const icon = document.getElementById('res-icon');
+    modal.classList.remove('hidden');
+    if(success) {
+      title.textContent = "BAŞARILI"; title.className = "text-2xl font-tech text-emerald-400 mb-2";
+      icon.className = "fa-solid fa-check-circle text-5xl text-emerald-500 mb-3";
+      desc.textContent = `Yük başarıyla kaldırıldı. (F₂: ${val} N)`;
+    } else {
+      title.textContent = "BAŞARISIZ"; title.className = "text-2xl font-tech text-red-500 mb-2";
+      icon.className = "fa-solid fa-xmark-circle text-5xl text-red-500 mb-3";
+      desc.textContent = val < this.targetLoad ? `Güç yetersiz. (${val} N < ${this.targetLoad} N)` : `Mekanik sınır aşıldı!`;
+    }
+  },
+
+  draw() {
+    const ctx = this.ctx; const w = this.canvas.width; const h = this.canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    
+    // --- MODERN & BÜYÜK ÇİZİM AYARLARI ---
+    const isDeniz = this.mode === 'deniz';
+    const scale = isDeniz ? 1.3 : 1.0; 
+    let offsetX = isDeniz ? -w * 0.1 : w * 0.15;
+    const cx = w / 2 + offsetX; const cy = h / 2 + (isDeniz ? 80 : 60);
+    
+    let vizA1 = this.a1; let vizA2 = this.a2;
+    if(!isDeniz) { vizA1=2; vizA2=4; }
+
+    const baseW = 60 * scale;
+    const w1 = baseW + (vizA1 * 10 * scale); const w2 = baseW + (vizA2 * 10 * scale); 
+    const fluidTop = cy - (150 * scale); const dist = 160 * scale;
+    const pipeThickness = 8 * scale;
+
+    // --- BORU SİSTEMİ (Modern Metalik) ---
+    const pipeGrad = ctx.createLinearGradient(0, fluidTop, 0, cy);
+    pipeGrad.addColorStop(0, '#1e293b'); pipeGrad.addColorStop(0.5, '#334155'); pipeGrad.addColorStop(1, '#0f172a');
+    ctx.fillStyle = pipeGrad;
+    ctx.strokeStyle = isDeniz ? '#f97316' : '#0ea5e9'; 
+    ctx.lineWidth = pipeThickness;
+    
+    const x1 = cx - dist; const x2 = cx + dist;
+    ctx.beginPath();
+    ctx.moveTo(x1 - w1/2 - pipeThickness/2, fluidTop - 20);
+    ctx.lineTo(x1 - w1/2 - pipeThickness/2, cy + pipeThickness/2);
+    ctx.lineTo(x2 + w2/2 + pipeThickness/2, cy + pipeThickness/2);
+    ctx.lineTo(x2 + w2/2 + pipeThickness/2, fluidTop - 20);
+    ctx.lineTo(x2 - w2/2 - pipeThickness/2, fluidTop - 20);
+    ctx.lineTo(x2 - w2/2 - pipeThickness/2, cy - 40*scale);
+    ctx.lineTo(x1 + w1/2 + pipeThickness/2, cy - 40*scale);
+    ctx.lineTo(x1 + w1/2 + pipeThickness/2, fluidTop - 20);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // --- SIVI (Su Efekti) ---
+    // Her modda MAVİ
+    const fluidGrad = ctx.createLinearGradient(0, fluidTop, 0, cy);
+    fluidGrad.addColorStop(0, 'rgba(56, 189, 248, 0.9)'); // Sky 400
+    fluidGrad.addColorStop(1, 'rgba(3, 105, 161, 1)');   // Sky 700
+    
+    ctx.fillStyle = fluidGrad;
+    ctx.beginPath();
+    ctx.moveTo(x1 - w1/2, fluidTop + this.p1); ctx.lineTo(x1 - w1/2, cy); ctx.lineTo(x2 + w2/2, cy);
+    const liftScale = isDeniz ? 2.0 : 1; 
+    const y2 = fluidTop + 80*scale - (this.p2 * liftScale);
+    ctx.lineTo(x2 + w2/2, y2); ctx.lineTo(x2 - w2/2, y2); ctx.lineTo(x2 - w2/2, cy - 40*scale);
+    ctx.lineTo(x1 + w1/2, cy - 40*scale); ctx.lineTo(x1 + w1/2, fluidTop + this.p1);
+    ctx.closePath();
+    
+    // Sıvı şeklini kaydet ve doldur
+    ctx.save();
+    ctx.fill();
+    
+    // --- BALONCUKLAR (Klip içinde) ---
+    ctx.clip(); // Sadece sıvının içine çiz
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    this.bubbles.forEach(b => {
+        // Baloncuk koordinatlarını tüm boru sistemine yaymak için map
+        // Basitçe boru genişliği içinde rastgele yerleştiriyoruz
+        const bx = x1 - w1/2 + b.x * (x2 + w2/2 - (x1 - w1/2));
+        const by = fluidTop + b.y * (cy - fluidTop);
+        ctx.beginPath();
+        ctx.arc(bx, by, b.size * scale, 0, Math.PI*2);
+        ctx.fill();
+    });
+    ctx.restore();
+
+    // --- PİSTONLAR ---
+    const pistonY1 = fluidTop + this.p1;
+    this.drawPistonHead(ctx, x1, pistonY1, w1, scale, isDeniz);
+    this.drawPistonHead(ctx, x2, y2, w2, scale, isDeniz);
+
+    // --- OKLAR VE YÜK ---
+    ctx.shadowBlur = 15;
+    this.drawArrow(ctx, x1, pistonY1 - 60*scale, x1, pistonY1 - 10*scale, '#f97316', 'F₁', scale);
+    
+    if (isDeniz) {
+      const boxSize = 70 * scale;
+      if (this.loadType === 0) this.drawSciFiCrate(ctx, x2, y2, boxSize);
+      else if (this.loadType === 1) this.drawHazardBarrel(ctx, x2, y2, boxSize);
+      else this.drawPowerCell(ctx, x2, y2, boxSize);
+      
+      const f2Val = this.f1 * (this.a2/this.a1);
+      const col = f2Val >= this.targetLoad ? '#10b981' : '#ef4444';
+      this.drawArrow(ctx, x2, y2 + 10*scale, x2, y2 - 60*scale, col, 'F₂', scale, true);
+    } else {
+      this.drawArrow(ctx, x2, y2 + 10*scale, x2, y2 - 60*scale, '#10b981', 'F₂', scale, true);
+    }
+    
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = `${12*scale}px Orbitron`; ctx.textAlign = 'center';
+    ctx.fillText(`A₁`, x1, cy + 40*scale); ctx.fillText(`A₂`, x2, cy + 40*scale);
+  },
+  
+  drawPistonHead(ctx, x, y, w, scale, isDeniz) {
+    const h = 15 * scale;
+    // Piston kafası
+    const headGrad = ctx.createLinearGradient(x-w/2, y, x+w/2, y);
+    headGrad.addColorStop(0, '#475569'); headGrad.addColorStop(0.5, '#94a3b8'); headGrad.addColorStop(1, '#475569');
+    ctx.fillStyle = headGrad; ctx.fillRect(x - w/2, y - h, w, h);
+    // Altındaki parlama çizgisi (Contalar)
+    ctx.fillStyle = '#334155'; ctx.fillRect(x - w/2, y - 2*scale, w, 2*scale);
+    // Kol
+    ctx.fillStyle = '#334155'; ctx.fillRect(x - 8*scale, y - 120*scale, 16*scale, 105*scale);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(x - 3*scale, y - 120*scale, 6*scale, 105*scale);
+  },
+  
+  drawArrow(ctx, x1, y1, x2, y2, color, label, scale, rev) {
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 4 * scale; ctx.shadowColor = color;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    const angle = Math.atan2(y2 - y1, x2 - x1); const head = 15 * scale;
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(angle - Math.PI/6), y2 - head * Math.sin(angle - Math.PI/6));
+    ctx.lineTo(x2 - head * Math.cos(angle + Math.PI/6), y2 - head * Math.sin(angle + Math.PI/6));
+    ctx.fill();
+    ctx.font = `bold ${16*scale}px monospace`; ctx.fillText(label, x1 - 30*scale, (y1+y2)/2); 
+  },
+
+  drawSciFiCrate(ctx, x, y, s) {
+    ctx.save(); ctx.translate(x - s/2, y - s);
+    ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 15;
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.strokeRect(0, 0, s, s);
+    ctx.fillStyle = '#475569'; ctx.fillRect(s*0.1, s*0.1, s*0.8, s*0.8);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, 0, s*0.2, s*0.2); ctx.fillRect(s*0.8, 0, s*0.2, s*0.2);
+    ctx.fillRect(0, s*0.8, s*0.2, s*0.2); ctx.fillRect(s*0.8, s*0.8, s*0.2, s*0.2);
+    ctx.shadowBlur = 0; ctx.fillStyle = 'white'; ctx.font = `bold ${10*s/70}px monospace`; ctx.textAlign = 'center';
+    ctx.fillText(this.targetLoad + "N", s/2, s/2 + 5); ctx.restore();
+  },
+
+  drawHazardBarrel(ctx, x, y, s) {
+    ctx.save(); ctx.translate(x - s/2, y - s*1.1);
+    ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 15;
+    const grad = ctx.createLinearGradient(0,0,s,0); grad.addColorStop(0,'#7f1d1d'); grad.addColorStop(0.5,'#b91c1c'); grad.addColorStop(1,'#7f1d1d');
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(0, 0, s, s*1.1, s*0.1); ctx.fill();
+    ctx.fillStyle = '#fbbf24'; for(let i=0; i<s*1.1; i+=s*0.2) { ctx.fillRect(0, i, s, s*0.05); }
+    ctx.shadowBlur = 0; ctx.fillStyle = 'black'; ctx.beginPath(); ctx.arc(s/2, s/2, s*0.2, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fbbf24'; ctx.font = `bold ${14*s/70}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText("⚠", s/2, s/2 + 5);
+    ctx.fillStyle = 'white'; ctx.font = `bold ${10*s/70}px monospace`; ctx.fillText(this.targetLoad + "N", s/2, s*0.9); ctx.restore();
+  },
+
+  drawPowerCell(ctx, x, y, s) {
+    ctx.save(); ctx.translate(x - s/2, y - s);
+    ctx.shadowColor = '#00f3ff'; ctx.shadowBlur = 20;
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(s*0.5, 0); ctx.lineTo(s, s*0.25); ctx.lineTo(s, s*0.75); ctx.lineTo(s*0.5, s); ctx.lineTo(0, s*0.75); ctx.lineTo(0, s*0.25); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#00f3ff'; ctx.lineWidth = 3; ctx.stroke();
+    const coreGrad = ctx.createRadialGradient(s/2, s/2, 0, s/2, s/2, s*0.3);
+    coreGrad.addColorStop(0, 'white'); coreGrad.addColorStop(0.5, '#00f3ff'); coreGrad.addColorStop(1, '#0284c7');
+    ctx.fillStyle = coreGrad; ctx.beginPath(); ctx.arc(s/2, s/2, s*0.25, 0, Math.PI*2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = '#0f172a'; ctx.font = `bold ${10*s/70}px monospace`; ctx.textAlign = 'center';
+    ctx.fillText(this.targetLoad + "N", s/2, s/2 + 4); ctx.restore();
+  }
+};
+window.onload = () => App.init();
+</script>
+</body>
+</html>

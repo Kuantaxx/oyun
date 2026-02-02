@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bölüm 4.2: Isıl Denge (V9.2)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Rajdhani', sans-serif; background-color: #0f172a; color: #e2e8f0; overflow: hidden; }
+        .font-tech { font-family: 'Orbitron', sans-serif; }
+        
+        /* Slider */
+        input[type=range] { -webkit-appearance: none; background: transparent; cursor: pointer; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%;
+            background: #fff; margin-top: -8px; box-shadow: 0 0 10px rgba(255,255,255,0.8);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; background: #334155; border-radius: 2px;
+        }
+
+        .modal-enter { animation: fade-in-up 0.5s ease-out forwards; }
+        @keyframes fade-in-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Buhar */
+        .steam {
+            position: absolute; width: 10px; height: 10px; background: rgba(255,255,255,0.4);
+            border-radius: 50%; filter: blur(3px);
+            animation: steam-rise 1.5s infinite;
+        }
+        @keyframes steam-rise {
+            0% { transform: translateY(0) scale(1); opacity: 0.6; }
+            100% { transform: translateY(-80px) scale(2); opacity: 0; }
+        }
+
+        .btn-select { transition: all 0.2s; border: 1px solid #334155; }
+        .btn-select.active { border-color: #f97316; background-color: rgba(249, 115, 22, 0.2); box-shadow: 0 0 15px rgba(249, 115, 22, 0.2); }
+    </style>
+</head>
+<body class="flex flex-col h-screen select-none relative">
+
+    <!-- INTRO MODAL -->
+    <div id="intro-modal" class="absolute inset-0 z-[80] bg-slate-950/95 backdrop-blur-md flex items-center justify-center">
+        <div class="max-w-5xl w-full mx-4 modal-enter bg-slate-900 border border-orange-500/30 p-8 rounded-2xl shadow-[0_0_60px_rgba(249,115,22,0.2)]">
+            <div class="text-center mb-8">
+                <i class="fa-solid fa-temperature-arrow-up text-5xl text-orange-500 mb-4 animate-pulse"></i>
+                <h1 class="font-tech text-4xl text-white tracking-widest mb-2">ISIL DENGE LAB</h1>
+                <p class="text-orange-400 font-mono">TYMM 9. SINIF / ENERJİ</p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-8 mb-8 text-left">
+                <div class="bg-slate-800 p-5 rounded-xl border-l-4 border-blue-500">
+                    <h3 class="font-bold text-blue-400 mb-2 font-tech">FİZİK İLKESİ</h3>
+                    <p class="text-sm text-slate-300 mb-2">
+                        Sıcak bir cisim soğuk suya atıldığında ısı alışverişi olur ve denge sıcaklığına (T<sub>denge</sub>) ulaşılır.
+                    </p>
+                    <div class="text-xs bg-black/30 p-3 rounded font-mono text-center text-white mt-2">
+                        Q<sub>alınan</sub> = Q<sub>verilen</sub>
+                        <br>
+                        m<sub>1</sub> · c<sub>1</sub> · ΔT<sub>1</sub> = m<sub>2</sub> · c<sub>2</sub> · ΔT<sub>2</sub>
+                    </div>
+                </div>
+                <div class="bg-slate-800 p-5 rounded-xl border-l-4 border-orange-500">
+                    <h3 class="font-bold text-orange-400 mb-2 font-tech">GÖREV: DENGELEME</h3>
+                    <p class="text-sm text-slate-300">
+                        Beherde <strong>20°C</strong>'de su var.
+                        <br>
+                        Hedeflenen karışım sıcaklığına ulaşmak için doğru metal bloğu seç ve kütlesini ayarla.
+                    </p>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="w-full py-4 bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-500 hover:to-red-500 text-white font-bold rounded-xl text-xl shadow-lg transition transform hover:scale-[1.01]">
+                DENEYE BAŞLA
+            </button>
+        </div>
+    </div>
+
+    <!-- Üst Bar -->
+    <header class="h-16 bg-slate-900 border-b border-slate-700 flex items-center justify-between px-6 shrink-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-orange-900/30 rounded flex items-center justify-center border border-orange-500/50 text-orange-400">
+                <i class="fa-solid fa-flask"></i>
+            </div>
+            <div>
+                <h1 class="font-tech text-white text-lg">TYMM FİZİK <span class="text-xs text-orange-500 ml-2">ISI VE SICAKLIK</span></h1>
+                <div class="text-[10px] text-slate-500">ISIL DENGE VE ÖZ ISI</div>
+            </div>
+        </div>
+        
+        <div class="flex gap-2">
+            <button onclick="setMode('holo')" id="btn-holo" class="px-4 py-2 rounded bg-slate-800 border border-slate-700 text-slate-400 hover:text-white transition text-xs font-bold flex items-center gap-2">
+                <i class="fa-solid fa-chart-line"></i> HOLO-G (GRAFİK)
+            </button>
+            <button onclick="setMode('deniz')" id="btn-deniz" class="px-4 py-2 rounded bg-slate-800 border border-orange-500 text-orange-400 shadow-[0_0_10px_rgba(249,115,22,0.3)] text-xs font-bold flex items-center gap-2">
+                <i class="fa-solid fa-hand-holding-medical"></i> DENİZ (DENEY)
+            </button>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- SOL PANEL: SİMÜLASYON -->
+        <main class="flex-1 relative bg-slate-900 flex items-center justify-center overflow-hidden" id="canvas-container">
+            <div class="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 z-0"></div>
+            
+            <!-- REAKTÖR GÖRSELİ -->
+            <div class="relative z-10 flex flex-col items-center mt-10 w-full max-w-lg h-full justify-center">
+                
+                <!-- METAL BLOK (Hareketli) -->
+                <!-- Başlangıçta havada asılı -->
+                <div id="metal-block" class="w-16 h-16 bg-orange-600 rounded-lg shadow-lg border-2 border-white/20 flex items-center justify-center absolute z-30 transition-all duration-700 ease-in-out" style="top: 50px; left: 50%; transform: translateX(-50%);">
+                    <span class="text-xs font-bold text-white drop-shadow-md">100°C</span>
+                    <div id="block-rope" class="absolute -top-[500px] left-1/2 w-0.5 h-[500px] bg-slate-500"></div>
+                </div>
+
+                <!-- BEHER VE SU -->
+                <div class="relative w-64 h-72 border-x-4 border-b-8 border-slate-500/50 rounded-b-3xl bg-blue-900/10 backdrop-blur-sm overflow-hidden shadow-2xl z-20 mt-32">
+                    <!-- Su -->
+                    <div id="water-level" class="absolute bottom-0 left-0 w-full bg-blue-500/60 transition-all duration-500 flex items-end justify-center overflow-hidden" style="height: 70%;">
+                        <!-- Buhar Efekti -->
+                        <div id="steam-container" class="w-full h-full absolute"></div>
+                    </div>
+                    <!-- Termometre -->
+                    <div class="absolute right-4 top-2 bottom-4 w-6 bg-slate-200/20 rounded-full border border-slate-500/50 flex flex-col justify-end p-1">
+                        <div id="thermo-fluid" class="w-full bg-red-500 rounded-full transition-all duration-300" style="height: 20%"></div>
+                    </div>
+                    <!-- Cetvel -->
+                    <div class="absolute left-2 top-10 bottom-10 w-2 border-r border-white/30 flex flex-col justify-between text-[8px] text-white/50">
+                        <span>100</span><span>50</span><span>0</span>
+                    </div>
+                </div>
+                
+                <!-- Dijital Göstergeler -->
+                <div class="flex gap-4 mt-6">
+                    <div class="bg-slate-800 p-3 rounded-lg border border-blue-500/50 text-center min-w-[120px]">
+                        <div class="text-[9px] text-blue-300">SU SICAKLIĞI (T<sub>su</sub>)</div>
+                        <div class="text-2xl font-mono text-white" id="disp-water-temp">20.0°C</div>
+                    </div>
+                    <div class="bg-slate-800 p-3 rounded-lg border border-orange-500/50 text-center min-w-[120px]">
+                        <div class="text-[9px] text-orange-300">METAL SICAKLIĞI (T<sub>m</sub>)</div>
+                        <div class="text-2xl font-mono text-white" id="disp-metal-temp">100.0°C</div>
+                    </div>
+                </div>
+
+                <!-- Hedef Bilgisi -->
+                <div class="absolute top-4 right-4 bg-slate-800/80 p-3 rounded-xl border border-green-500/50 shadow-lg">
+                    <div class="text-[10px] text-green-400 font-bold mb-1 text-center">HEDEF DENGE</div>
+                    <div class="text-3xl font-mono text-white text-center" id="target-temp-disp">--°C</div>
+                </div>
+            </div>
+
+            <!-- HOLO GRAFİK (OVERLAY) -->
+            <div id="graph-panel" class="absolute bottom-4 left-4 right-4 h-48 bg-slate-900/90 border border-blue-500/30 rounded-xl backdrop-blur p-4 hidden z-40">
+                <canvas id="graphCanvas" class="w-full h-full block"></canvas>
+                <div class="absolute top-2 left-4 text-xs font-bold text-blue-400 bg-black/50 px-2 rounded">SICAKLIK - ZAMAN GRAFİĞİ</div>
+            </div>
+
+            <!-- SONUÇ EKRANI -->
+            <div id="result-screen" class="absolute inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm hidden">
+                <div class="text-center p-8 border border-green-500 rounded-2xl bg-green-900/20 max-w-md w-full shadow-2xl">
+                    <i id="res-icon" class="fa-solid fa-check-circle text-6xl text-green-400 mb-4"></i>
+                    <h2 class="text-3xl font-tech text-white mb-2" id="res-title">BAŞARILI!</h2>
+                    <p class="text-slate-300 mb-6 text-sm" id="res-desc">Doğru kütleyi seçtin.</p>
+                    <div class="bg-slate-800 p-3 rounded mb-4 text-xs font-mono">
+                        Son Sıcaklık (T<sub>son</sub>): <span class="text-white" id="res-final">0</span>°C
+                    </div>
+                    <button onclick="resetLevel()" class="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded font-bold transition">YENİ DENEY</button>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- PANEL -->
+        <aside class="w-80 bg-slate-900 border-l border-slate-800 flex flex-col z-20 shadow-xl relative shrink-0">
+            <div class="p-6 flex-1 overflow-y-auto flex flex-col items-center">
+                
+                <!-- MADDE SEÇİMİ -->
+                <div class="w-full mb-6">
+                    <p class="text-[10px] text-slate-400 font-bold mb-2 text-center">1. METALİ SEÇ ($c_{metal}$)</p>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="selectMaterial('iron')" id="btn-iron" class="btn-select p-3 rounded bg-slate-800 flex items-center justify-between group active border-orange-500">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded bg-gray-600 flex items-center justify-center text-white"><i class="fa-solid fa-cube"></i></div>
+                                <div class="text-left">
+                                    <div class="text-xs font-bold text-white">DEMİR</div>
+                                    <div class="text-[9px] text-slate-400">c = 460 J/kg°C</div>
+                                </div>
+                            </div>
+                        </button>
+                        <button onclick="selectMaterial('copper')" id="btn-copper" class="btn-select p-3 rounded bg-slate-800 flex items-center justify-between group">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded bg-orange-600 flex items-center justify-center text-white"><i class="fa-solid fa-cube"></i></div>
+                                <div class="text-left">
+                                    <div class="text-xs font-bold text-white">BAKIR</div>
+                                    <div class="text-[9px] text-slate-400">c = 385 J/kg°C</div>
+                                </div>
+                            </div>
+                        </button>
+                        <button onclick="selectMaterial('aluminum')" id="btn-aluminum" class="btn-select p-3 rounded bg-slate-800 flex items-center justify-between group">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded bg-slate-400 flex items-center justify-center text-black"><i class="fa-solid fa-cube"></i></div>
+                                <div class="text-left">
+                                    <div class="text-xs font-bold text-white">ALÜMİNYUM</div>
+                                    <div class="text-[9px] text-slate-400">c = 900 J/kg°C</div>
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KÜTLE AYARI -->
+                <div class="w-full mb-6 bg-slate-800/50 p-4 rounded-xl border border-slate-700">
+                    <p class="text-[10px] text-slate-400 font-bold mb-3">2. KÜTLE AYARLA ($m_{metal}$)</p>
+                    <div class="flex items-center gap-4">
+                        <input type="range" id="mass-slider" min="50" max="500" step="10" value="100" class="w-full accent-orange-500 cursor-pointer">
+                        <span class="text-xl font-mono text-white w-16 text-right"><span id="val-mass">100</span>g</span>
+                    </div>
+                </div>
+
+                <!-- BİLGİ -->
+                <div class="w-full p-3 bg-blue-900/20 border border-blue-500/30 rounded text-xs text-blue-200 mb-6">
+                    <strong class="block mb-1">SU BİLGİLERİ:</strong>
+                    Kütle ($m_{su}$): 500g <br>
+                    İlk Sıcaklık ($T_{su}$): 20°C <br>
+                    Öz Isı ($c_{su}$): 4186 J/kg°C
+                </div>
+
+                <button onclick="dropBlock()" id="btn-drop" class="w-full py-4 bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-500 hover:to-red-500 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95">
+                    BLOĞU SUYA AT
+                </button>
+
+                <button onclick="resetLevel()" class="w-full py-2 mt-4 border border-slate-600 hover:bg-slate-800 text-slate-300 rounded text-xs transition">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> SIFIRLA
+                </button>
+
+            </div>
+        </aside>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const gCanvas = document.getElementById('graphCanvas');
+            const gCtx = gCanvas.getContext('2d');
+            
+            // Materials Database
+            const materials = {
+                iron: { name: 'DEMİR', c: 460, color: '#4b5563' },
+                copper: { name: 'BAKIR', c: 385, color: '#ea580c' },
+                aluminum: { name: 'ALÜMİNYUM', c: 900, color: '#94a3b8' }
+            };
+
+            let state = {
+                mode: 'deniz',
+                material: 'iron',
+                
+                // Fizik
+                waterM: 500, waterC: 4186, waterT: 20,
+                metalM: 100, metalT: 100, metalC: 460,
+                
+                targetT: 25,
+                finalT: 0,
+                currentWaterT: 20,
+                currentMetalT: 100,
+                
+                isRunning: false,
+                time: 0,
+                history: [],
+                
+                // Animation
+                blockY: 50 // Initial top position
+            };
+
+            const ui = {
+                block: document.getElementById('metal-block'),
+                rope: document.getElementById('block-rope'),
+                slider: document.getElementById('mass-slider'),
+                valMass: document.getElementById('val-mass'),
+                dispWater: document.getElementById('disp-water-temp'),
+                dispMetal: document.getElementById('disp-metal-temp'),
+                thermo: document.getElementById('thermo-fluid'),
+                targetDisp: document.getElementById('target-temp-disp'),
+                waterLevel: document.getElementById('water-level'),
+                steamCont: document.getElementById('steam-container'),
+                graphPanel: document.getElementById('graph-panel'),
+                
+                resScreen: document.getElementById('result-screen'),
+                resTitle: document.getElementById('res-title'),
+                resDesc: document.getElementById('res-desc'),
+                resIcon: document.getElementById('res-icon'),
+                resFinal: document.getElementById('res-final'),
+                modal: document.getElementById('intro-modal'),
+                btnDrop: document.getElementById('btn-drop')
+            };
+
+            // --- INIT ---
+            window.addEventListener('resize', () => resizeGraph());
+            
+            ui.slider.addEventListener('input', (e) => {
+                state.metalM = parseInt(e.target.value);
+                ui.valMass.innerText = state.metalM;
+                const s = 0.8 + (state.metalM / 500) * 0.4;
+                ui.block.style.transform = `translateX(-50%) scale(${s})`;
+            });
+
+            window.selectMaterial = function(type) {
+                if(state.isRunning) return;
+                state.material = type;
+                state.metalC = materials[type].c;
+                
+                document.querySelectorAll('.btn-select').forEach(b => b.classList.remove('active', 'border-orange-500'));
+                document.getElementById('btn-'+type).classList.add('active', 'border-orange-500');
+                
+                ui.block.style.backgroundColor = materials[type].color;
+            };
+
+            window.startGame = function() {
+                ui.modal.classList.add('hidden');
+                resetLevel();
+                resizeGraph();
+            };
+
+            window.setMode = function(mode) {
+                const bH = document.getElementById('btn-holo');
+                const bD = document.getElementById('btn-deniz');
+                state.mode = mode;
+
+                if(mode === 'holo') {
+                    bH.classList.add('text-white', 'border-blue-500'); bD.classList.remove('text-white', 'border-cyan-500');
+                    ui.graphPanel.classList.remove('hidden');
+                    resizeGraph(); drawGraph();
+                } else {
+                    bD.classList.add('text-white', 'border-cyan-500'); bH.classList.remove('text-white', 'border-blue-500');
+                    ui.graphPanel.classList.add('hidden');
+                }
+            };
+
+            window.resetLevel = function() {
+                state.waterT = 20; state.metalT = 100;
+                state.currentWaterT = 20; state.currentMetalT = 100;
+                state.time = 0; state.history = []; state.isRunning = false;
+                
+                // Reset Block Position
+                state.blockY = 50;
+                ui.block.style.top = state.blockY + "px";
+                ui.rope.style.height = "500px";
+                ui.block.style.opacity = "1";
+                ui.waterLevel.style.height = "70%";
+                ui.steamCont.innerHTML = '';
+                
+                state.targetT = Math.floor(Math.random() * 6) + 23; // 23-28 C
+                ui.targetDisp.innerText = state.targetT + "°C";
+
+                ui.resScreen.classList.add('hidden');
+                ui.btnDrop.disabled = false;
+                ui.btnDrop.classList.remove('opacity-50', 'cursor-not-allowed');
+                
+                ui.dispWater.innerText = "20.0°C";
+                ui.dispMetal.innerText = "100.0°C";
+                ui.thermo.style.height = "20%";
+                
+                gCtx.clearRect(0,0,gCanvas.width, gCanvas.height);
+            };
+
+            window.dropBlock = function() {
+                if(state.isRunning) return;
+                state.isRunning = true;
+                ui.btnDrop.disabled = true;
+                ui.btnDrop.classList.add('opacity-50', 'cursor-not-allowed');
+
+                // Calc Final Temp
+                const Cw = state.waterM * state.waterC;
+                const Cm = state.metalM * state.metalC;
+                state.finalT = (Cw * state.waterT + Cm * state.metalT) / (Cw + Cm);
+
+                // Animation Loop
+                animate();
+            };
+
+            function animate() {
+                let startTime = Date.now();
+                let dropDuration = 1000; // 1s drop
+                
+                function step() {
+                    let now = Date.now();
+                    let progress = Math.min((now - startTime) / dropDuration, 1);
+                    
+                    if (progress < 1) {
+                        // Drop
+                        let y = 50 + progress * 200;
+                        ui.block.style.top = y + "px";
+                        requestAnimationFrame(step);
+                    } else {
+                        // In water
+                        ui.block.style.top = "250px"; 
+                        // Rise water level
+                        let rise = (state.metalM / 1000) * 10;
+                        ui.waterLevel.style.height = (70 + rise) + "%";
+                        
+                        startHeatExchange();
+                    }
+                }
+                requestAnimationFrame(step);
+            }
+
+            function startHeatExchange() {
+                createSteam();
+                
+                let interval = setInterval(() => {
+                    state.time += 0.1;
+                    
+                    let rate = 0.05;
+                    let diffW = state.finalT - state.currentWaterT;
+                    let diffM = state.finalT - state.currentMetalT;
+                    
+                    state.currentWaterT += diffW * rate;
+                    state.currentMetalT += diffM * rate;
+                    
+                    state.history.push({t: state.time, Tw: state.currentWaterT, Tm: state.currentMetalT});
+                    
+                    ui.dispWater.innerText = state.currentWaterT.toFixed(1) + "°C";
+                    ui.dispMetal.innerText = state.currentMetalT.toFixed(1) + "°C";
+                    ui.thermo.style.height = state.currentWaterT + "%";
+
+                    if(state.mode === 'holo') drawGraph();
+
+                    if (Math.abs(state.currentWaterT - state.finalT) < 0.1) {
+                        clearInterval(interval);
+                        checkWin();
+                    }
+                }, 50);
+            }
+
+            function createSteam() {
+                ui.steamCont.innerHTML = '';
+                for(let i=0; i<15; i++) {
+                    const s = document.createElement('div');
+                    s.className = 'steam';
+                    s.style.left = (40 + Math.random()*20) + '%';
+                    s.style.bottom = '10%';
+                    s.style.animationDelay = Math.random() + 's';
+                    ui.steamCont.appendChild(s);
+                }
+            }
+
+            function checkWin() {
+                const diff = Math.abs(state.finalT - state.targetT);
+                ui.resFinal.innerText = state.finalT.toFixed(1);
+                
+                if (diff <= 1.0) {
+                    ui.resTitle.innerText = "BAŞARILI!";
+                    ui.resTitle.className = "text-3xl font-tech text-green-400 mb-2";
+                    ui.resDesc.innerText = `Hedef ${state.targetT}°C idi. Tam isabet!`;
+                    ui.resIcon.className = "fa-solid fa-check-circle text-6xl text-green-400 mb-4";
+                } else {
+                    ui.resTitle.innerText = "HEDEF ISKALANDI";
+                    ui.resTitle.className = "text-3xl font-tech text-red-500 mb-2";
+                    ui.resDesc.innerText = `Hedef ${state.targetT}°C idi. ${diff.toFixed(1)}°C fark var.`;
+                    ui.resIcon.className = "fa-solid fa-triangle-exclamation text-6xl text-red-500 mb-4";
+                }
+                ui.resScreen.classList.remove('hidden');
+            }
+
+            function resizeGraph() {
+                if(ui.graphPanel.offsetParent !== null) {
+                    gCanvas.width = ui.graphPanel.clientWidth;
+                    gCanvas.height = ui.graphPanel.clientHeight;
+                    drawGraph();
+                }
+            }
+
+            function drawGraph() {
+                const w = gCanvas.width;
+                const h = gCanvas.height;
+                gCtx.clearRect(0,0,w,h);
+                
+                // Grid
+                gCtx.strokeStyle = '#334155'; gCtx.lineWidth=1;
+                gCtx.beginPath();
+                gCtx.moveTo(30, 10); gCtx.lineTo(30, h-20); gCtx.lineTo(w-10, h-20);
+                gCtx.stroke();
+                
+                // Target Line
+                const targetY = (h-20) - (state.targetT / 100) * (h-30);
+                gCtx.strokeStyle = '#22c55e'; gCtx.setLineDash([5,5]);
+                gCtx.beginPath(); gCtx.moveTo(30, targetY); gCtx.lineTo(w, targetY); gCtx.stroke(); gCtx.setLineDash([]);
+                
+                if(state.history.length < 2) return;
+                
+                const maxTime = Math.max(5, state.time);
+                const scaleX = (w-40) / maxTime;
+                const scaleY = (h-30) / 100;
+                
+                // Water Line
+                gCtx.beginPath(); gCtx.strokeStyle = '#3b82f6'; gCtx.lineWidth=2;
+                state.history.forEach((d, i) => {
+                    const x = 30 + d.t * scaleX;
+                    const y = (h-20) - d.Tw * scaleY;
+                    if(i===0) gCtx.moveTo(x,y); else gCtx.lineTo(x,y);
+                });
+                gCtx.stroke();
+                
+                // Metal Line
+                gCtx.beginPath(); gCtx.strokeStyle = '#f97316';
+                state.history.forEach((d, i) => {
+                    const x = 30 + d.t * scaleX;
+                    const y = (h-20) - d.Tm * scaleY;
+                    if(i===0) gCtx.moveTo(x,y); else gCtx.lineTo(x,y);
+                });
+                gCtx.stroke();
+            }
+
+            // Start
+            resetLevel();
+        });
+    </script>
+</body>
+</html>

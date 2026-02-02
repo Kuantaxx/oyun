@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>TYMM Fizik: Temel Kuvvetler Komuta Merkezi</title>
+
+  <!-- Tailwind config MUST be defined before loading CDN -->
+  <script>
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            tech: ["Orbitron", "sans-serif"],
+            mono: ["Share Tech Mono", "monospace"],
+            body: ["Rajdhani", "sans-serif"],
+          },
+          colors: {
+            cyber: {
+              bg: "#050505",
+              panel: "#0f172a",
+              cyan: "#00f3ff",
+              blue: "#3b82f6",
+              red: "#ff2a2a",
+              purple: "#d946ef",
+              orange: "#f97316",
+              emerald: "#22c55e",
+              slate: "#94a3b8",
+            },
+          },
+          boxShadow: {
+            neonCyan: "0 0 24px rgba(0,243,255,0.25)",
+            neonOrange: "0 0 26px rgba(249,115,22,0.25)",
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com?plugins=line-clamp"></script>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    html, body { margin:0; padding:0; width:100%; height:100%; }
+    body{
+      background:#050505;
+      color:#e2e8f0;
+      font-family:'Rajdhani', sans-serif;
+      overflow:hidden;
+      user-select:none;
+    }
+    .font-tech{ font-family:'Orbitron',sans-serif; letter-spacing:0.05em; }
+    .font-mono{ font-family:'Share Tech Mono',monospace; }
+
+    .custom-scroll::-webkit-scrollbar{ width:8px; }
+    .custom-scroll::-webkit-scrollbar-track{ background: rgba(15,23,42,.65); }
+    .custom-scroll::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.35); border-radius:999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover{ background: rgba(148,163,184,.55); }
+
+    .glass-panel{
+      background: linear-gradient(145deg, rgba(15,23,42,.92), rgba(2,6,23,.78));
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow: 0 18px 60px rgba(0,0,0,.55);
+    }
+    .glass-top{
+      background: linear-gradient(145deg, rgba(15,23,42,.80), rgba(0,0,0,.55));
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+
+    .noise::before{
+      content:"";
+      position:absolute; inset:0;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E");
+      opacity:.12;
+      pointer-events:none;
+      mix-blend-mode: overlay;
+    }
+    .scanline{
+      width:100%; height:2px;
+      background: rgba(0,243,255,0.10);
+      position:absolute; top:0; left:0;
+      animation: scan 3s linear infinite;
+      pointer-events:none;
+    }
+    @keyframes scan { 0% { top:0 } 100% { top:100% } }
+
+    .seg{
+      display:flex; gap:8px; padding:6px;
+      border:1px solid rgba(71,85,105,.65);
+      border-radius:999px;
+      background: rgba(2,6,23,.35);
+    }
+    .seg button{
+      flex:1; padding:10px 12px; border-radius:999px;
+      font-weight:800; font-size:11px; letter-spacing:.10em;
+      text-transform:uppercase;
+      transition:.15s ease;
+      border:1px solid transparent;
+      color: rgba(226,232,240,.82);
+      background: transparent;
+    }
+    .seg button.active{
+      background: linear-gradient(90deg, rgba(59,130,246,.95), rgba(0,243,255,.75));
+      color:#fff;
+      box-shadow: 0 10px 25px rgba(59,130,246,.15);
+    }
+    .seg button:not(.active):hover{ background: rgba(148,163,184,.10); color:#fff; }
+
+    .force-card{
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.10);
+      transition: transform .16s ease, opacity .16s ease, background .16s ease, border-color .16s ease;
+      opacity:.92;
+    }
+    .force-card:hover{ transform: translateY(-2px); background: rgba(255,255,255,0.07); opacity:1; }
+    .force-card.active{
+      background: linear-gradient(90deg, rgba(0,243,255,0.18), rgba(255,255,255,0.02));
+      border-color: rgba(0,243,255,0.35);
+      box-shadow: inset 10px 0 20px -10px rgba(0,243,255,0.18);
+      opacity:1;
+    }
+
+    .meter-track{
+      height:6px;
+      background: rgba(15,23,42,0.65);
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.08);
+      overflow:hidden;
+    }
+    .meter-fill{
+      height:100%;
+      border-radius: 999px;
+      transition: width .5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position:relative;
+    }
+    .meter-fill::after{
+      content:"";
+      position:absolute; inset:0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+      animation: shimmer 2s infinite linear;
+    }
+    @keyframes shimmer{ 0%{ transform: translateX(-100%) } 100%{ transform: translateX(100%) } }
+
+    .hud-card{
+      backdrop-filter: blur(10px);
+      border-radius: 14px;
+      max-width: min(440px, 92vw);
+      box-shadow: 0 12px 30px rgba(0,0,0,.35);
+    }
+    .hud-btn{
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+    }
+    .hud-btn:hover{ background: rgba(255,255,255,.10); }
+
+    /* IMPORTANT: flex min-height fixes so canvas never collapses */
+    main, #sim-container { min-height: 0; }
+    #sim-container { min-height: 320px; }
+    @media (max-height: 720px){ #sim-container { min-height: 260px; } }
+
+    /* Mobil dock: çok küçük ekranlarda meter'ları gizle, 4'ü kesin sığdır */
+    @media (max-width: 390px){
+      .dock-meters{ display:none; }
+      .dock-btn{ padding: 10px !important; }
+    }
+  </style>
+</head>
+
+<body class="flex flex-col h-screen select-none">
+
+  <!-- INTRO -->
+  <div id="intro-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+    <div class="relative w-full max-w-5xl border border-cyber-cyan/60 bg-slate-900/80 shadow-[0_0_60px_rgba(0,243,255,0.18)] overflow-hidden rounded-2xl">
+      <div class="h-1 bg-gradient-to-r from-cyber-blue via-cyber-cyan to-cyber-orange"></div>
+      <div class="absolute inset-0 noise"></div>
+
+      <div class="relative p-7 md:p-10">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-8">
+          <div class="md:flex-1">
+            <div class="text-center md:text-left">
+              <div class="flex items-center justify-center md:justify-start gap-3">
+                <div class="w-12 h-12 rounded-xl bg-cyber-cyan/10 border border-cyber-cyan/30 flex items-center justify-center shadow-neonCyan">
+                  <i class="fa-solid fa-atom text-2xl text-cyber-cyan"></i>
+                </div>
+                <div>
+                  <h1 class="font-tech text-3xl md:text-4xl text-white tracking-widest mb-1">EVRENSEL KUVVETLER LAB.</h1>
+                  <p class="font-mono text-cyber-blue text-xs tracking-[0.35em]">ETKİLEŞİM ANALİZİ / GÖREV SİSTEMİ</p>
+                </div>
+              </div>
+
+              <p class="mt-5 text-slate-300/90 leading-relaxed max-w-2xl">
+                Dört temel kuvveti <span class="text-cyber-cyan font-bold">HOLO-G</span> ile incele, <span class="text-cyber-orange font-bold">DENİZ</span> ile kritik arızaları onar.
+              </p>
+            </div>
+
+            <div class="mt-6 grid md:grid-cols-2 gap-4 text-sm">
+              <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+                <h3 class="text-cyber-cyan font-bold text-base flex items-center gap-2">
+                  <i class="fa-solid fa-eye"></i> HOLO-G (Analiz)
+                </h3>
+                <ul class="mt-3 space-y-2 text-slate-300/90">
+                  <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>Görsel simülasyon + açıklama.</span></li>
+                  <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>Şiddet/menzil sezgisi.</span></li>
+                </ul>
+              </div>
+
+              <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+                <h3 class="text-cyber-orange font-bold text-base flex items-center gap-2">
+                  <i class="fa-solid fa-flag"></i> DENİZ (Görev)
+                </h3>
+                <ul class="mt-3 space-y-2 text-slate-300/90">
+                  <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Görev HUD üstte görünür.</span></li>
+                  <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Doğru kuvveti seçip müdahale et.</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:w-[360px]">
+            <div class="text-xs text-slate-400 font-bold tracking-widest mb-3">BAŞLANGIÇ MODU</div>
+            <div class="seg" aria-label="Mod seçimi">
+              <button id="seg-holo" class="active" type="button"
+                      onclick="App.setMode('holo',{silent:true}); App.setIntroMode('holo');">
+                <i class="fa-solid fa-microscope mr-2"></i> HOLO-G
+              </button>
+              <button id="seg-deniz" type="button"
+                      onclick="App.setMode('deniz',{silent:true}); App.setIntroMode('deniz');">
+                <i class="fa-solid fa-user-astronaut mr-2"></i> DENİZ
+              </button>
+            </div>
+
+            <div class="mt-4 p-4 rounded-xl border border-white/10 bg-black/30">
+              <div class="flex items-center justify-between gap-3">
+                <div class="text-[10px] font-mono text-slate-400 tracking-widest">HIZLI İPUCU</div>
+                <span class="text-[10px] font-mono text-slate-300" id="intro-tip-title">HOLO-G Serbest inceleme</span>
+              </div>
+              <p class="mt-2 text-sm text-slate-200/90 leading-relaxed" id="intro-tip-body">
+                Kuvvet seç, simülasyonu izle. Deniz modunda görev metni HUD üstte görünür.
+              </p>
+
+              <button class="mt-5 w-full py-4 bg-gradient-to-r from-cyber-blue to-cyber-cyan hover:from-blue-600 hover:to-cyber-cyan text-white font-extrabold font-tech text-lg rounded-xl transition shadow-lg tracking-widest"
+                      onclick="App.start()">
+                SİSTEMİ BAŞLAT
+              </button>
+
+              <p class="mt-3 text-[11px] text-slate-500 leading-relaxed">
+                Modu içeriden istediğin an değiştirebilirsin.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Popup (DENIZ sonucu) -->
+  <div id="popup-overlay" class="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300">
+    <div id="popup-box" class="w-[92vw] max-w-sm bg-slate-900/95 border-2 rounded-xl shadow-2xl overflow-hidden scale-90 transition-transform duration-300">
+      <div id="pop-header" class="p-4 border-b bg-slate-800/80 flex justify-between items-center">
+        <span id="pop-title" class="font-tech text-xs tracking-[0.2em] font-bold uppercase">Sistem Mesajı</span>
+        <i id="pop-icon-top" class="fa-solid fa-circle-info"></i>
+      </div>
+      <div class="p-6 text-center relative overflow-hidden">
+        <div id="pop-glow" class="absolute inset-0 opacity-20 blur-3xl rounded-full transform scale-150 translate-y-10"></div>
+
+        <div id="pop-icon-main" class="text-6xl mb-5 relative z-10 drop-shadow-lg"></div>
+        <h3 id="pop-msg-title" class="text-xl text-white font-bold mb-3 font-tech relative z-10"></h3>
+        <p id="pop-msg-desc" class="text-sm text-slate-300 mb-8 leading-relaxed relative z-10"></p>
+
+        <button id="pop-btn" class="w-full py-3 rounded-lg font-bold text-xs uppercase tracking-wider transition hover:scale-[1.02] shadow-lg relative z-10"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div class="flex flex-1 overflow-hidden">
+
+    <!-- DESKTOP LEFT PANEL (md+) -->
+    <aside class="hidden md:flex glass-panel shrink-0 w-80 flex-col overflow-hidden">
+      <div class="h-16 flex items-center px-5 border-b border-white/10 bg-black/20">
+        <i class="fa-solid fa-database text-cyber-cyan mr-3"></i>
+        <div>
+          <h2 class="font-tech text-sm text-white tracking-wider">KUVVET SEÇİCİ</h2>
+          <p class="text-[10px] text-slate-400 font-mono tracking-widest">4 TEMEL KUVVET</p>
+        </div>
+      </div>
+
+      <div class="p-4 flex-1 overflow-y-auto custom-scroll">
+        <div id="force-list-desktop" class="flex flex-col gap-3"></div>
+      </div>
+
+      <div class="p-4 border-t border-white/10 bg-black/30">
+        <div class="seg">
+          <button id="btn-holo" class="active" type="button" onclick="App.setMode('holo')">
+            <i class="fa-solid fa-eye mr-2"></i> ANALİZ
+          </button>
+          <button id="btn-deniz" type="button" onclick="App.setMode('deniz')">
+            <i class="fa-solid fa-sliders mr-2"></i> GÖREV
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 flex flex-col relative min-w-0 min-h-0">
+
+      <!-- HEADER -->
+      <header class="glass-top p-4 md:p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 z-10 shrink-0">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-cyan/30 text-cyber-cyan bg-cyber-cyan/10 tracking-widest" id="mode-pill">MOD HOLO-G</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-white/10 text-slate-300 bg-white/5 tracking-widest" id="active-force-pill">KUVVET: GRAVITY</span>
+          </div>
+          <h1 class="text-2xl md:text-3xl font-tech text-white mt-2 leading-none tracking-wider">
+            TEMEL KUVVETLER KOMUTA MERKEZİ
+          </h1>
+          <p class="mt-2 text-sm text-slate-300/80 max-w-3xl line-clamp-2" id="header-desc">
+            HOLO-G: Kuvvetleri incele. DENİZ: Görevi okuyup doğru kuvveti seçerek müdahale et.
+          </p>
+        </div>
+
+        <div class="flex items-end gap-3">
+          <button class="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition"
+                  onclick="document.getElementById('intro-modal').classList.remove('hidden');"
+                  title="Yönergeler">
+            <i class="fa-solid fa-circle-question"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- SIM -->
+      <div id="sim-container" class="flex-1 relative overflow-hidden min-h-0 bg-cyber-bg">
+        <div class="scanline"></div>
+        <canvas id="simCanvas" class="block w-full h-full"></canvas>
+
+        <!-- HOLO overlay -->
+        <div id="holo-overlay"
+             class="hud-card absolute top-3 left-3 md:top-4 md:left-4 bg-black/55 border border-cyber-cyan/40 px-4 py-3 hidden pointer-events-auto">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <i id="holo-icon" class="fa-solid fa-atom text-cyber-cyan"></i>
+              <span class="text-[10px] font-tech tracking-widest text-cyber-cyan font-extrabold">HOLO-G NOTU</span>
+            </div>
+            <button class="hud-btn text-[10px] text-slate-200 font-mono tracking-widest" id="holo-toggle"
+                    onclick="App.toggleOverlayDetail('holo')">DETAY</button>
+          </div>
+          <p class="text-white text-xs mt-1 leading-snug line-clamp-1" id="holo-title"></p>
+          <p class="text-slate-300 text-[11px] mt-1 leading-snug line-clamp-1" id="holo-text"></p>
+        </div>
+
+        <!-- MISSION overlay (DENIZ) -->
+        <div id="mission-overlay"
+             class="hud-card absolute top-3 left-3 md:top-4 md:left-4 bg-black/60 border border-cyber-orange/45 px-4 py-3 hidden pointer-events-auto">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-flag text-cyber-orange"></i>
+              <span class="text-[10px] font-tech tracking-widest text-cyber-orange font-extrabold">GÖREV</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="hud-btn text-[10px] text-slate-200 font-mono tracking-widest"
+                      id="mission-toggle" onclick="App.toggleOverlayDetail('mission')">DETAY</button>
+              <button class="hud-btn text-[10px] text-white font-mono tracking-widest border-cyber-orange/40"
+                      onclick="App.applyForce()">MÜDAHALE</button>
+            </div>
+          </div>
+
+          <p class="text-white text-xs font-mono mt-1 leading-snug line-clamp-1" id="mission-text">Veri bağlantısı kuruluyor...</p>
+          <p class="text-slate-300 text-[11px] mt-1 leading-snug hidden" id="mission-hint">İpucu ...</p>
+          <p class="text-[10px] text-slate-400 font-mono mt-2 tracking-widest">
+            Seçim: <span class="text-cyber-orange" id="mission-choice">GRAVITY</span>
+          </p>
+        </div>
+
+        <!-- MOBILE DOCK (md altı: scroll yok) -->
+        <div id="mobile-dock" class="md:hidden absolute bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[560px] glass-panel border border-white/10 p-3">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="text-[10px] font-mono tracking-widest text-slate-400">HIZLI SEÇİM</div>
+            <div class="flex gap-2">
+              <button id="m-holo" class="hud-btn text-[10px] font-mono tracking-widest text-slate-200" onclick="App.setMode('holo')">HOLO</button>
+              <button id="m-deniz" class="hud-btn text-[10px] font-mono tracking-widest text-slate-200" onclick="App.setMode('deniz')">DENİZ</button>
+            </div>
+          </div>
+          <div id="force-grid-mobile" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+<script>
+  const App = {
+    canvas: null,
+    ctx: null,
+    dpr: 1,
+    animId: null,
+
+    overlaysEnabled: true,
+    overlayDetail: { mission: false, holo: false },
+
+    state: {
+      mode: 'holo',
+      activeForce: 'gravity',
+      mission: null,
+      scenarioForce: 'gravity',
+      broken: false,
+      particles: [],
+      t: 0,
+    },
+
+    forces: {
+      strong: { key:"strong", title:"GÜÇLÜ NÜKLEER", desc:"Atom çekirdeğini bir arada tutar; menzili çekirdek boyutundadır.", icon:"fa-circle-nodes", intensity:100, range:5,  accent:"#f87171" },
+      em:     { key:"em",     title:"ELEKTROMANYETİK", desc:"Yüklü parçacıklar arası etkileşim; menzil sonsuzdur.",           icon:"fa-bolt",         intensity:70,  range:100,accent:"#60a5fa" },
+      weak:   { key:"weak",   title:"ZAYIF NÜKLEER",    desc:"Bozunma/dönüşüm süreçleri; çok kısa menzil.",                 icon:"fa-radiation",    intensity:30,  range:2,  accent:"#4ade80" },
+      gravity:{ key:"gravity",title:"KÜTLE ÇEKİM",      desc:"Kütleler arası çekim; büyük ölçekte baskın, menzil sonsuz.",  icon:"fa-earth-americas",intensity:10,  range:100,accent:"#fb923c" }
+    },
+
+    missions: [
+      { id:'gravity', text:"Sistem Uyarısı: Gezegenler yörüngeden savruluyor! Uzun menzilli kuvveti devreye sok.", hint:"Büyük ölçek + uzun menzil → kütle çekim.", fail:"HATA: Seçtiğin kuvvetin menzili gezegenleri tutmak için yetersiz." },
+      { id:'strong',  text:"Kritik Arıza: Çekirdek dağılmak üzere! Protonları bir arada tutacak kuvveti uygula.", hint:"Çekirdek içi bağ → güçlü nükleer.", fail:"HATA: Protonların elektriksel itmesini yenecek kadar güçlü değil." },
+      { id:'em',      text:"Bağlantı Hatası: Elektronlar kopuyor! Yük etkileşimini yeniden kur.", hint:"Artı-eksi çekimi → elektromanyetik.", fail:"HATA: Atomik bağlar için yük etkileşimi gerekir." },
+      { id:'weak',    text:"Enerji Kaybı: Füzyon zinciri durdu! Gerekli parçacık dönüşümünü başlat.", hint:"Bozunma/dönüşüm → zayıf nükleer.", fail:"HATA: Parçacık dönüşümü için yanlış kuvvet seçildi." }
+    ],
+
+    start(){
+      document.getElementById('intro-modal').classList.add('hidden');
+
+      this.canvas = document.getElementById('simCanvas');
+      this.ctx = this.canvas.getContext('2d', { alpha:true });
+
+      this.renderForceCardsDesktop();
+      this.renderForceCardsMobile();
+
+      this.resize();
+      window.addEventListener('resize', () => this.resize());
+
+      this.selectForce('gravity', {silent:true});
+      this.setMode(this.state.mode, {silent:true});
+
+      this.animate();
+    },
+
+    setIntroMode(mode){
+      const title = document.getElementById('intro-tip-title');
+      const body  = document.getElementById('intro-tip-body');
+      if(mode === 'holo'){
+        title.textContent = "HOLO-G Serbest inceleme";
+        body.textContent  = "Kuvvet seç, simülasyonu izle. Bilgi HUD üstte görünür.";
+      } else {
+        title.textContent = "DENİZ Görev modu";
+        body.textContent  = "Görev HUD üstte. Doğru kuvveti seçip MÜDAHALE et.";
+      }
+      document.getElementById('seg-holo').classList.toggle('active', mode==='holo');
+      document.getElementById('seg-deniz').classList.toggle('active', mode==='deniz');
+      this.state.mode = mode;
+    },
+
+    setMode(mode, opts={}){
+      if(mode !== 'holo' && mode !== 'deniz') return;
+      this.state.mode = mode;
+
+      // desktop seg
+      const bh = document.getElementById('btn-holo');
+      const bd = document.getElementById('btn-deniz');
+      if(bh && bd){
+        bh.classList.toggle('active', mode==='holo');
+        bd.classList.toggle('active', mode==='deniz');
+      }
+
+      // intro seg mirror
+      document.getElementById('seg-holo').classList.toggle('active', mode==='holo');
+      document.getElementById('seg-deniz').classList.toggle('active', mode==='deniz');
+
+      // mobile seg
+      document.getElementById('m-holo').style.opacity  = (mode==='holo') ? "1" : "0.75";
+      document.getElementById('m-deniz').style.opacity = (mode==='deniz') ? "1" : "0.75";
+
+      // mode pill
+      const pill = document.getElementById('mode-pill');
+      if(mode === 'holo'){
+        pill.textContent = "MOD HOLO-G";
+        pill.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-cyan/30 text-cyber-cyan bg-cyber-cyan/10 tracking-widest";
+      } else {
+        pill.textContent = "MOD DENİZ";
+        pill.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-orange/30 text-cyber-orange bg-cyber-orange/10 tracking-widest";
+      }
+
+      // overlays
+      document.getElementById('holo-overlay').classList.toggle('hidden', !(mode==='holo') || !this.overlaysEnabled);
+      document.getElementById('mission-overlay').classList.toggle('hidden', !(mode==='deniz') || !this.overlaysEnabled);
+
+      // reset detail flags
+      this.overlayDetail.holo = false;
+      this.overlayDetail.mission = false;
+      document.getElementById('holo-toggle').textContent = "DETAY";
+      document.getElementById('mission-toggle').textContent = "DETAY";
+      document.getElementById('mission-hint').classList.add('hidden');
+
+      // scenario
+      if(mode === 'holo'){
+        this.state.mission = null;
+        this.state.scenarioForce = this.state.activeForce;
+        this.state.broken = false;
+        this.buildScenario(this.state.scenarioForce, false);
+        this.updateHoloOverlay();
+      } else {
+        this.nextMission();
+      }
+
+      if(!opts.silent){}
+    },
+
+    renderForceCardsDesktop(){
+      const host = document.getElementById('force-list-desktop');
+      if(!host) return;
+      host.innerHTML = "";
+      ['strong','em','weak','gravity'].forEach(id => host.appendChild(this.makeForceCard(id, 'desktop')));
+    },
+
+    renderForceCardsMobile(){
+      const host = document.getElementById('force-grid-mobile');
+      host.innerHTML = "";
+      ['strong','em','weak','gravity'].forEach(id => host.appendChild(this.makeForceCard(id, 'mobile')));
+    },
+
+    makeForceCard(id, variant){
+      const f = this.forces[id];
+
+      const btn = document.createElement('button');
+      btn.type = "button";
+      btn.dataset.force = id;
+      btn.onclick = () => this.selectForce(id);
+
+      const base = "force-card rounded-xl text-left";
+      const pad  = (variant === 'mobile') ? "dock-btn p-3" : "p-4";
+      btn.className = `${base} ${pad}`;
+
+      const intensityW = Math.min(100, Math.max(0, f.intensity));
+      const rangeW = Math.min(100, Math.max(0, f.range));
+
+      btn.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[11px] font-bold font-tech tracking-wider" style="color:${f.accent}">
+              ${f.title}
+            </div>
+          </div>
+          <i class="fa-solid ${f.icon} text-slate-300/80"></i>
+        </div>
+
+        <div class="dock-meters mt-2 space-y-2">
+          <div>
+            <div class="meter-track">
+              <div class="meter-fill" style="width:${intensityW}%; background: linear-gradient(90deg, ${f.accent}80, ${f.accent});"></div>
+            </div>
+          </div>
+          <div>
+            <div class="meter-track">
+              <div class="meter-fill" style="width:${rangeW}%; background: linear-gradient(90deg, rgba(148,163,184,.35), rgba(148,163,184,.85));"></div>
+            </div>
+          </div>
+        </div>
+      `;
+      return btn;
+    },
+
+    syncActiveForceUI(){
+      // all cards (desktop + mobile)
+      document.querySelectorAll('[data-force]').forEach(el => {
+        el.classList.toggle('active', el.dataset.force === this.state.activeForce);
+      });
+      document.getElementById('active-force-pill').textContent = `KUVVET: ${this.state.activeForce.toUpperCase()}`;
+      document.getElementById('mission-choice').textContent = this.state.activeForce.toUpperCase();
+    },
+
+    selectForce(id, opts={}){
+      if(!this.forces[id]) return;
+      this.state.activeForce = id;
+      this.syncActiveForceUI();
+
+      if(this.state.mode === 'holo'){
+        this.state.scenarioForce = id;
+        this.state.broken = false;
+        this.buildScenario(id, false);
+        this.updateHoloOverlay();
+      }
+      if(!opts.silent){}
+    },
+
+    updateHoloOverlay(){
+      const f = this.forces[this.state.activeForce];
+      const holo = document.getElementById('holo-overlay');
+      if(!this.overlaysEnabled || this.state.mode !== 'holo'){
+        holo.classList.add('hidden'); return;
+      }
+      holo.classList.remove('hidden');
+      document.getElementById('holo-icon').className = `fa-solid ${f.icon} text-cyber-cyan`;
+      document.getElementById('holo-title').textContent = f.title;
+      document.getElementById('holo-text').textContent  = f.desc;
+    },
+
+    toggleOverlayDetail(kind){
+      if(kind !== 'mission' && kind !== 'holo') return;
+      this.overlayDetail[kind] = !this.overlayDetail[kind];
+
+      if(kind === 'mission'){
+        const hint = document.getElementById('mission-hint');
+        const text = document.getElementById('mission-text');
+        const btn  = document.getElementById('mission-toggle');
+
+        hint.classList.toggle('hidden', !this.overlayDetail.mission);
+        text.classList.toggle('line-clamp-1', !this.overlayDetail.mission);
+        text.classList.toggle('line-clamp-3',  this.overlayDetail.mission);
+        btn.textContent = this.overlayDetail.mission ? "KISALT" : "DETAY";
+      } else {
+        const title = document.getElementById('holo-title');
+        const text  = document.getElementById('holo-text');
+        const btn   = document.getElementById('holo-toggle');
+
+        title.classList.toggle('line-clamp-1', !this.overlayDetail.holo);
+        title.classList.toggle('line-clamp-2',  this.overlayDetail.holo);
+        text.classList.toggle('line-clamp-1',  !this.overlayDetail.holo);
+        text.classList.toggle('line-clamp-3',   this.overlayDetail.holo);
+        btn.textContent = this.overlayDetail.holo ? "KISALT" : "DETAY";
+      }
+    },
+
+    nextMission(){
+      const m = this.missions[Math.floor(Math.random()*this.missions.length)];
+      this.state.mission = m;
+
+      // görevde arıza sahnesi: görev kuvvetine göre bozuk başlasın
+      this.state.scenarioForce = m.id;
+      this.state.broken = true;
+      this.buildScenario(m.id, true);
+
+      document.getElementById('mission-text').textContent = m.text;
+      document.getElementById('mission-hint').textContent = `İpucu: ${m.hint}`;
+      document.getElementById('mission-hint').classList.add('hidden');
+
+      if(this.overlaysEnabled) document.getElementById('mission-overlay').classList.remove('hidden');
+    },
+
+    applyForce(){
+      if(!this.state.mission) return;
+
+      if(this.state.activeForce === this.state.mission.id){
+        // stabilize
+        this.state.broken = false;
+        this.buildScenario(this.state.mission.id, false);
+
+        this.showPopup('success', 'DENGE SAĞLANDI!', `${this.forces[this.state.activeForce].title} başarıyla uygulandı. Sistem stabilize edildi.`,
+          () => { this.closePopup(); this.nextMission(); }
+        );
+      } else {
+        this.showPopup('error', 'MÜDAHALE BAŞARISIZ!', this.state.mission.fail,
+          () => { this.closePopup(); }
+        );
+      }
+    },
+
+    showPopup(type, title, msg, onBtn){
+      const overlay = document.getElementById('popup-overlay');
+      const box = document.getElementById('popup-box');
+      const glow = document.getElementById('pop-glow');
+      const iconMain = document.getElementById('pop-icon-main');
+      const btn = document.getElementById('pop-btn');
+      const pTitle = document.getElementById('pop-title');
+
+      overlay.classList.remove('hidden');
+      setTimeout(() => { overlay.classList.remove('opacity-0'); box.classList.remove('scale-90'); }, 10);
+
+      document.getElementById('pop-msg-title').textContent = title;
+      document.getElementById('pop-msg-desc').textContent = msg;
+
+      if(type === 'success'){
+        box.style.borderColor = '#22c55e';
+        pTitle.textContent = "MÜDAHALE BAŞARILI";
+        pTitle.className = "font-tech text-xs tracking-[0.2em] font-bold uppercase text-green-400";
+        glow.className = "absolute inset-0 bg-green-500/20 blur-3xl rounded-full scale-150 translate-y-10";
+        iconMain.innerHTML = '<i class="fa-solid fa-circle-check text-green-500"></i>';
+        btn.className = "w-full py-3 rounded-lg font-bold text-xs uppercase tracking-wider transition hover:scale-[1.02] shadow-lg relative z-10 bg-green-600 hover:bg-green-500 text-white";
+        btn.textContent = "SONRAKİ GÖREV";
+      } else {
+        box.style.borderColor = '#ef4444';
+        pTitle.textContent = "KRİTİK HATA";
+        pTitle.className = "font-tech text-xs tracking-[0.2em] font-bold uppercase text-red-400";
+        glow.className = "absolute inset-0 bg-red-500/20 blur-3xl rounded-full scale-150 translate-y-10";
+        iconMain.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-red-500"></i>';
+        btn.className = "w-full py-3 rounded-lg font-bold text-xs uppercase tracking-wider transition hover:scale-[1.02] shadow-lg relative z-10 bg-red-600 hover:bg-red-500 text-white";
+        btn.textContent = "TEKRAR DENE";
+      }
+
+      btn.onclick = onBtn;
+    },
+
+    closePopup(){
+      const overlay = document.getElementById('popup-overlay');
+      const box = document.getElementById('popup-box');
+      overlay.classList.add('opacity-0');
+      box.classList.add('scale-90');
+      setTimeout(() => { overlay.classList.add('hidden'); }, 300);
+    },
+
+    resize(){
+      const container = document.getElementById('sim-container');
+      const rect = container.getBoundingClientRect();
+
+      this.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      this.canvas.width = Math.floor(rect.width * this.dpr);
+      this.canvas.height = Math.floor(rect.height * this.dpr);
+      this.canvas.style.width = rect.width + "px";
+      this.canvas.style.height = rect.height + "px";
+
+      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+      // yeniden kur
+      this.buildScenario(this.state.scenarioForce, this.state.broken);
+    },
+
+    buildScenario(forceId, isBroken){
+      const w = this.canvas.clientWidth;
+      const h = this.canvas.clientHeight;
+      const cx = w/2, cy = h/2;
+
+      this.state.particles = [];
+
+      if(forceId === 'gravity'){
+        this.state.particles.push({x:cx,y:cy,r:34,type:'sun',color:'#fb923c'});
+        for(let i=0;i<5;i++){
+          this.state.particles.push({
+            type:'planet',
+            angle: Math.random()*Math.PI*2,
+            dist: 70 + i*40,
+            speed: 0.018 - i*0.0023,
+            r: 5 + Math.random()*6,
+            color: isBroken ? '#ef4444' : '#94a3b8',
+            broken: isBroken
+          });
+        }
+      } else if(forceId === 'em'){
+        for(let i=0;i<16;i++){
+          this.state.particles.push({
+            type:'charge',
+            x: Math.random()*w, y: Math.random()*h,
+            vx: (Math.random()-0.5)*1.6,
+            vy: (Math.random()-0.5)*1.6,
+            r: 7,
+            charge: Math.random()>0.5 ? 1 : -1,
+            broken: isBroken
+          });
+        }
+      } else if(forceId === 'strong'){
+        for(let i=0;i<14;i++){
+          this.state.particles.push({
+            type:'nucleon',
+            x: cx + (Math.random()-0.5)*26,
+            y: cy + (Math.random()-0.5)*26,
+            vx: (Math.random()-0.5)*0.8,
+            vy: (Math.random()-0.5)*0.8,
+            r: 11,
+            color: Math.random()>0.5 ? '#f87171' : '#cbd5e1',
+            broken: isBroken
+          });
+        }
+      } else if(forceId === 'weak'){
+        this.state.particles.push({ type:'neutron', x:cx, y:cy, r:30, timer:0, broken:isBroken });
+      }
+    },
+
+    drawBackground(ctx, w, h){
+      ctx.clearRect(0,0,w,h);
+      ctx.fillStyle = "rgba(0,0,0,0.85)";
+      ctx.fillRect(0,0,w,h);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+      ctx.lineWidth = 1;
+      const step = 40;
+      for(let x=0;x<=w;x+=step){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+      for(let y=0;y<=h;y+=step){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+    },
+
+    animate(){
+      const ctx = this.ctx;
+      const w = this.canvas.clientWidth;
+      const h = this.canvas.clientHeight;
+      const cx = w/2, cy = h/2;
+
+      this.state.t += 0.016;
+      this.drawBackground(ctx, w, h);
+
+      const forceId = this.state.scenarioForce;
+
+      // gravity
+      if(forceId === 'gravity'){
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34, 0, Math.PI*2);
+        ctx.fillStyle = "#fb923c";
+        ctx.shadowBlur = 40;
+        ctx.shadowColor = "#fb923c";
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        this.state.particles.forEach(p=>{
+          if(p.type !== 'planet') return;
+          if(p.broken) p.dist += 0.9;
+          p.angle += p.speed;
+
+          const px = cx + Math.cos(p.angle)*p.dist;
+          const py = cy + Math.sin(p.angle)*p.dist;
+
+          ctx.beginPath();
+          ctx.arc(px, py, p.r, 0, Math.PI*2);
+          ctx.fillStyle = p.color;
+          ctx.shadowBlur = p.broken ? 15 : 0;
+          ctx.shadowColor = "#ef4444";
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          if(!p.broken){
+            ctx.strokeStyle = "rgba(255,255,255,0.10)";
+            ctx.beginPath();
+            ctx.arc(cx, cy, p.dist, 0, Math.PI*2);
+            ctx.stroke();
+          }
+        });
+      }
+
+      // em
+      else if(forceId === 'em'){
+        const arr = this.state.particles;
+        for(const p of arr){
+          p.x += p.vx; p.y += p.vy;
+          if(p.x<0||p.x>w) p.vx *= -1;
+          if(p.y<0||p.y>h) p.vy *= -1;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+          ctx.fillStyle = p.charge>0 ? "#f87171" : "#60a5fa";
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = ctx.fillStyle;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+        if(!arr[0]?.broken){
+          for(let i=0;i<arr.length;i++){
+            for(let j=i+1;j<arr.length;j++){
+              const a=arr[i], b=arr[j];
+              const d=Math.hypot(a.x-b.x, a.y-b.y);
+              if(d<120){
+                ctx.strokeStyle = (a.charge!==b.charge) ? "rgba(255,255,255,0.28)" : "rgba(255,0,0,0.05)";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(a.x,a.y);
+                ctx.lineTo(b.x,b.y);
+                ctx.stroke();
+              }
+            }
+          }
+        }
+      }
+
+      // strong
+      else if(forceId === 'strong'){
+        const broken = !!this.state.particles[0]?.broken;
+        for(const p of this.state.particles){
+          if(broken){
+            p.x += p.vx*4;
+            p.y += p.vy*4;
+          } else {
+            p.x = cx + (p.x-cx)*0.95 + (Math.random()-0.5)*2;
+            p.y = cy + (p.y-cy)*0.95 + (Math.random()-0.5)*2;
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+          ctx.fillStyle = p.color;
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = p.color;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+        if(!broken){
+          ctx.beginPath();
+          ctx.arc(cx, cy, 48, 0, Math.PI*2);
+          ctx.strokeStyle = "rgba(248,113,113,0.55)";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+      }
+
+      // weak
+      else if(forceId === 'weak'){
+        const p = this.state.particles[0];
+        if(p){
+          p.timer += 0.018;
+          const pulse = Math.sin(p.timer*2.6);
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, p.r, 0, Math.PI*2);
+
+          if(!p.broken && pulse>0.7){
+            ctx.fillStyle = "#f87171";
+            ctx.shadowBlur = 24;
+            ctx.shadowColor = "#f87171";
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            const ex = cx + Math.cos(p.timer*5)*110;
+            const ey = cy + Math.sin(p.timer*5)*110;
+            ctx.beginPath();
+            ctx.arc(ex, ey, 5, 0, Math.PI*2);
+            ctx.fillStyle = "#60a5fa";
+            ctx.shadowBlur = 16;
+            ctx.shadowColor = "#60a5fa";
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          } else {
+            ctx.fillStyle = "#cbd5e1";
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = "#cbd5e1";
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        }
+      }
+
+      this.animId = requestAnimationFrame(()=>this.animate());
+    }
+  };
+
+  // Polyfill (eski tarayıcılar için)
+  if(!CanvasRenderingContext2D.prototype.roundRect){
+    CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r){
+      r = Math.min(r, w/2, h/2);
+      this.beginPath();
+      this.moveTo(x+r, y);
+      this.arcTo(x+w, y, x+w, y+h, r);
+      this.arcTo(x+w, y+h, x, y+h, r);
+      this.arcTo(x, y+h, x, y, r);
+      this.arcTo(x, y, x+w, y, r);
+      this.closePath();
+      return this;
+    }
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TYMM Fizik | İş ve Güç (Vinç V2.1)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        tech: ['Orbitron', 'sans-serif'],
+                        mono: ['Share Tech Mono', 'monospace'],
+                        body: ['Rajdhani', 'sans-serif']
+                    },
+                    colors: {
+                        cyber: {
+                            bg: '#050505',
+                            panel: '#11161d',
+                            cyan: '#00f3ff',
+                            green: '#0aff0a',
+                            red: '#ff2a2a',
+                            orange: '#ff9e00',
+                            purple: '#d946ef'
+                        }
+                    },
+                    animation: {
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #050505; color: #e2e8f0; font-family: 'Rajdhani', sans-serif; overflow: hidden; }
+        
+        .tech-border {
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            background: rgba(17, 22, 29, 0.95);
+            position: relative;
+            backdrop-filter: blur(5px);
+        }
+        .tech-border::before { content: ''; position: absolute; top: 0; left: 0; width: 8px; height: 8px; border-top: 2px solid #00f3ff; border-left: 2px solid #00f3ff; }
+        .tech-border::after { content: ''; position: absolute; bottom: 0; right: 0; width: 8px; height: 8px; border-bottom: 2px solid #00f3ff; border-right: 2px solid #00f3ff; }
+
+        /* Custom Slider (Power Lever) */
+        .power-lever-container {
+            position: relative;
+            width: 60px;
+            height: 200px;
+            background: #0a0f14;
+            border: 1px solid #334155;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .power-fill {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            background: linear-gradient(to top, #ff9e00, #ff2a2a);
+            transition: height 0.1s linear;
+            opacity: 0.6;
+        }
+        .power-handle {
+            position: absolute; left: 0; width: 100%; height: 20px;
+            background: #fff;
+            border-top: 2px solid #000;
+            border-bottom: 2px solid #000;
+            cursor: ns-resize;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            z-index: 10;
+            margin-bottom: -10px; 
+        }
+        .lever-grid {
+            position: absolute; inset: 0; pointer-events: none;
+            background-image: linear-gradient(#334155 1px, transparent 1px);
+            background-size: 100% 20px;
+            opacity: 0.3;
+        }
+
+        .cyber-btn {
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+            transition: all 0.2s; cursor: pointer; text-transform: uppercase; font-family: 'Orbitron', sans-serif;
+        }
+        .cyber-btn:hover { background-color: rgba(0, 243, 255, 0.15); text-shadow: 0 0 8px currentColor; }
+        .cyber-btn.active { background-color: rgba(0, 243, 255, 0.2); border-color: #00f3ff; color: #fff; box-shadow: 0 0 15px rgba(0, 243, 255, 0.2); }
+        
+        .load-card { transition: all 0.2s; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; }
+        .load-card:hover { border-color: #00f3ff; background: rgba(0, 243, 255, 0.05); }
+        .load-card.active { border-color: #ff9e00; background: rgba(255, 158, 0, 0.1); box-shadow: inset 0 0 20px rgba(255, 158, 0, 0.2); }
+
+        .heat-danger { animation: flash-red 0.5s infinite; }
+        @keyframes flash-red { 0%, 100% { background-color: rgba(255, 42, 42, 0.1); } 50% { background-color: rgba(255, 42, 42, 0.4); } }
+    </style>
+</head>
+<body class="flex flex-col h-screen select-none" onkeydown="handleKeyDown(event)">
+
+    <div id="intro-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+        <div class="tech-border w-full max-w-4xl p-6 relative overflow-hidden flex flex-col gap-4">
+            
+            <div class="text-center relative z-10">
+                <div class="flex items-center justify-center gap-3 mb-1">
+                    <i class="fa-solid fa-weight-hanging text-4xl text-cyber-orange"></i>
+                    <h2 class="font-tech text-3xl text-white tracking-widest">VİNÇ OPERATÖRÜ</h2>
+                </div>
+                <p class="font-mono text-cyber-cyan text-xs tracking-[0.3em]">TYMM FİZİK: İŞ, GÜÇ VE VERİM</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-4 relative z-10">
+                <div class="p-4 bg-cyber-panel/80 border border-cyber-cyan/30 rounded flex flex-col justify-center">
+                    <h3 class="font-tech text-lg text-cyber-cyan mb-1">HOLO-G <span class="text-[10px] text-white ml-1">// ANALİZ</span></h3>
+                    <ul class="text-xs text-gray-300 font-mono space-y-1">
+                        <li>• İş (W) = Kuvvet (F) × Yol (Δx)</li>
+                        <li>• Güç (P) = İş (W) / Zaman (Δt)</li>
+                        <li>• Kuvvet vektörlerini ve enerji değişimini izle.</li>
+                    </ul>
+                </div>
+                <div class="p-4 bg-cyber-panel/80 border border-cyber-orange/30 rounded flex flex-col justify-center">
+                    <h3 class="font-tech text-lg text-cyber-orange mb-1">DENİZ <span class="text-[10px] text-white ml-1">// GÖREV</span></h3>
+                    <ul class="text-xs text-gray-300 font-mono space-y-1">
+                        <li>• Yükü hedef yüksekliğe güvenle çıkar.</li>
+                        <li>• <span class="text-red-400">DİKKAT:</span> Motoru aşırı ısıtma (< 100°C).</li>
+                        <li>• Yükü yere sert düşürme.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="text-center relative z-10 mt-2">
+                <div class="inline-flex items-center gap-2 border border-gray-700 bg-gray-900 px-3 py-1.5 rounded mb-4 text-[10px] font-mono text-gray-400">
+                    <i class="fa-solid fa-gamepad"></i>
+                    <span>KONTROLLER:</span>
+                    <span class="text-white border border-gray-600 px-1 rounded bg-gray-800">MOUSE</span>
+                    <span>VEYA</span>
+                    <span class="text-white border border-gray-600 px-1 rounded bg-gray-800">OK TUŞLARI</span>
+                </div>
+                <button onclick="startGame()" class="cyber-btn w-full py-3 bg-cyber-orange/20 border border-cyber-orange text-cyber-orange hover:bg-cyber-orange hover:text-black font-bold tracking-widest text-lg shadow-[0_0_20px_rgba(255,158,0,0.3)]">
+                    SİSTEMİ BAŞLAT
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <header class="h-14 bg-cyber-panel border-b border-cyber-cyan/20 flex items-center justify-between px-6 z-40 shrink-0">
+        <div class="flex items-center gap-4">
+            <i class="fa-solid fa-industry text-cyber-orange text-xl"></i>
+            <h1 class="font-tech text-lg text-white tracking-widest">İŞ & <span class="text-cyber-orange">GÜÇ</span></h1>
+        </div>
+        <div class="flex items-center gap-2 text-[10px] font-mono text-gray-400">
+            <span class="w-2 h-2 rounded-full bg-cyber-green animate-pulse"></span> MOTOR: READY
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        
+        <main class="flex-1 relative bg-[#050505] flex flex-col justify-center items-center" id="sim-container">
+            <canvas id="canvas" class="block w-full h-full cursor-crosshair relative z-10"></canvas>
+
+            <div id="holo-hud" class="absolute top-4 left-4 tech-border p-3 w-64 z-20 hidden transition-all">
+                <div class="flex justify-between items-center mb-2 border-b border-gray-700 pb-1">
+                    <h3 class="text-[10px] font-bold text-cyber-cyan font-tech">MEKANİK VERİLER</h3>
+                </div>
+                <div class="space-y-3 font-mono text-xs">
+                    <div>
+                        <div class="flex justify-between text-gray-400"><span>AĞIRLIK (G=mg)</span><span class="text-white" id="val-weight">0 N</span></div>
+                        <div class="w-full bg-slate-800 h-1 rounded"><div class="bg-gray-500 h-full" style="width: 100%"></div></div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-cyber-cyan"><span>NET KUVVET (F<sub>net</sub>)</span><span class="text-white" id="val-force">0 N</span></div>
+                        <div class="w-full bg-slate-800 h-1 rounded"><div id="bar-force" class="bg-cyber-cyan h-full transition-all" style="width: 0%"></div></div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-cyber-green"><span>YAPILAN İŞ (W)</span><span class="text-white" id="val-work">0 kJ</span></div>
+                        <div class="w-full bg-slate-800 h-1 rounded"><div id="bar-work" class="bg-cyber-green h-full transition-all" style="width: 0%"></div></div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-cyber-purple"><span>GÜÇ (P)</span><span class="text-white" id="val-calc-power">0 kW</span></div>
+                        <div class="w-full bg-slate-800 h-1 rounded"><div id="bar-calc-power" class="bg-cyber-purple h-full transition-all" style="width: 0%"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="deniz-hud" class="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-4 hidden z-20">
+                <div class="bg-black/80 border border-cyber-orange/50 px-6 py-2 rounded-full flex items-center gap-6 shadow-[0_0_20px_rgba(255,158,0,0.2)] backdrop-blur">
+                    <div class="text-center">
+                        <div class="text-[9px] text-gray-400 font-bold">HEDEF</div>
+                        <div class="text-xl font-mono text-white"><span id="hud-target">50</span>m</div>
+                    </div>
+                    <div class="w-px h-8 bg-gray-700"></div>
+                    <div class="text-center">
+                        <div class="text-[9px] text-gray-400 font-bold">YÜKSEKLİK</div>
+                        <div class="text-xl font-mono text-cyber-cyan"><span id="hud-height">0.0</span>m</div>
+                    </div>
+                    <div class="w-px h-8 bg-gray-700"></div>
+                    <div class="text-center">
+                        <div class="text-[9px] text-gray-400 font-bold">SÜRE</div>
+                        <div class="text-xl font-mono text-cyber-orange"><span id="hud-time">0.0</span>s</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="game-msg" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 hidden z-50">
+                <div class="tech-border p-8 text-center min-w-[300px] bg-black/95 shadow-2xl">
+                    <i id="msg-icon" class="fa-solid fa-circle-info text-5xl mb-4 text-white"></i>
+                    <h2 id="msg-title" class="text-2xl font-tech text-white mb-2">DURUM</h2>
+                    <p id="msg-desc" class="text-gray-400 font-mono text-xs mb-6">...</p>
+                    <button onclick="resetSim()" class="cyber-btn w-full py-3 bg-gray-800 border border-gray-600 text-white hover:bg-gray-700">SIFIRLA</button>
+                </div>
+            </div>
+
+        </main>
+
+        <aside class="w-80 bg-cyber-panel border-l border-cyber-cyan/20 flex flex-col z-20 shadow-xl shrink-0">
+            <div class="p-6 flex-1 overflow-y-auto flex flex-col">
+                
+                <div class="grid grid-cols-2 gap-2 mb-6">
+                    <button onclick="setMode('holo')" id="btn-holo" class="cyber-btn text-[10px] py-2 border border-cyber-cyan/30 text-gray-400 hover:text-cyber-cyan text-center bg-black/40">HOLO-G</button>
+                    <button onclick="setMode('deniz')" id="btn-deniz" class="cyber-btn text-[10px] py-2 border border-cyber-orange/30 text-gray-400 hover:text-cyber-orange text-center bg-black/40">DENİZ</button>
+                </div>
+
+                <div class="mb-6">
+                    <label class="text-[10px] text-gray-500 font-mono block mb-2">YÜK SEÇİMİ (Kütle)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div onclick="setLoad('brick')" id="load-brick" class="load-card p-2 rounded bg-black/40 text-center active">
+                            <i class="fa-solid fa-cubes text-red-400 mb-1"></i>
+                            <div class="text-[10px] font-bold text-gray-300">TUĞLA</div>
+                            <div class="text-[8px] text-gray-500">200 kg</div>
+                        </div>
+                        <div onclick="setLoad('steel')" id="load-steel" class="load-card p-2 rounded bg-black/40 text-center">
+                            <i class="fa-solid fa-layer-group text-blue-400 mb-1"></i>
+                            <div class="text-[10px] font-bold text-gray-300">ÇELİK</div>
+                            <div class="text-[8px] text-gray-500">500 kg</div>
+                        </div>
+                        <div onclick="setLoad('gold')" id="load-gold" class="load-card p-2 rounded bg-black/40 text-center">
+                            <i class="fa-solid fa-gem text-yellow-400 mb-1"></i>
+                            <div class="text-[10px] font-bold text-gray-300">ALTIN</div>
+                            <div class="text-[8px] text-gray-500">1000 kg</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex-1 bg-black/30 border border-gray-700 rounded-lg p-4 flex gap-4 items-center relative mb-4">
+                    <div class="power-lever-container" id="slider-container">
+                        <div class="lever-grid"></div>
+                        <div id="lever-fill" class="power-fill" style="height: 0%"></div>
+                        <div id="lever-handle" class="power-handle" style="bottom: 0%"></div>
+                    </div>
+
+                    <div class="flex-1 space-y-4">
+                        <div>
+                            <div class="flex justify-between text-[10px] font-mono text-gray-400">
+                                <span>GÜÇ</span>
+                                <i class="fa-solid fa-bolt text-yellow-400"></i>
+                            </div>
+                            <div class="text-3xl font-mono text-white font-bold tracking-tighter" id="val-power-ui">0<span class="text-sm text-gray-500 ml-1">%</span></div>
+                        </div>
+                        <div id="heat-container" class="p-2 rounded border border-transparent transition-colors">
+                            <div class="flex justify-between text-[10px] font-mono text-gray-400">
+                                <span>SICAKLIK</span>
+                                <i class="fa-solid fa-temperature-half text-red-400"></i>
+                            </div>
+                            <div class="text-2xl font-mono text-white" id="val-heat-ui">25<span class="text-sm text-gray-500 ml-1">°C</span></div>
+                            <div class="w-full bg-gray-700 h-1 mt-1 rounded-full overflow-hidden">
+                                <div id="heat-bar-mini" class="h-full bg-red-500 transition-all" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="resetSim()" class="cyber-btn w-full py-3 bg-gray-800 border border-gray-600 text-gray-400 hover:text-white flex justify-center items-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i> SİSTEMİ SIFIRLA
+                </button>
+
+            </div>
+        </aside>
+
+    </div>
+
+    <script>
+        // --- GLOBAL DEĞİŞKENLER ---
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const sliderContainer = document.getElementById('slider-container');
+        
+        let state = {
+            mode: 'deniz',
+            w: 0, h: 0,
+            mass: 200,      // kg
+            height: 0,      // m
+            targetH: 50,    // m
+            velocity: 0,    // m/s
+            powerInput: 0,  // % (0-100)
+            heat: 25,       // °C
+            maxHeat: 120,   // °C
+            g: 9.8,
+            maxForce: 15000,// N (Maksimum motor kuvveti)
+            playing: false,
+            gameOver: false,
+            time: 0,
+            hasStarted: false,
+            isDragging: false
+        };
+
+        const ui = {
+            leverFill: document.getElementById('lever-fill'),
+            leverHandle: document.getElementById('lever-handle'),
+            valPower: document.getElementById('val-power-ui'),
+            valHeat: document.getElementById('val-heat-ui'),
+            heatContainer: document.getElementById('heat-container'),
+            heatBarMini: document.getElementById('heat-bar-mini'),
+            
+            // HUDs
+            holoHud: document.getElementById('holo-hud'),
+            denizHud: document.getElementById('deniz-hud'),
+            hudHeight: document.getElementById('hud-height'),
+            hudTime: document.getElementById('hud-time'),
+            hudTarget: document.getElementById('hud-target'),
+            
+            // Holo Values
+            valForce: document.getElementById('val-force'),
+            valWeight: document.getElementById('val-weight'),
+            valWork: document.getElementById('val-work'),
+            valCalcPower: document.getElementById('val-calc-power'),
+            barForce: document.getElementById('bar-force'),
+            barWork: document.getElementById('bar-work'),
+            barCalcPower: document.getElementById('bar-calc-power'),
+
+            // Modals
+            modal: document.getElementById('intro-modal'),
+            msg: document.getElementById('game-msg'),
+            msgTitle: document.getElementById('msg-title'),
+            msgDesc: document.getElementById('msg-desc'),
+            msgIcon: document.getElementById('msg-icon'),
+
+            // Buttons
+            btnHolo: document.getElementById('btn-holo'),
+            btnDeniz: document.getElementById('btn-deniz')
+        };
+
+        // --- GİRİŞ KONTROLLERİ ---
+        
+        function updatePower(val) {
+            if(state.gameOver) return;
+            state.powerInput = Math.max(0, Math.min(100, val));
+            
+            // UI Güncelle
+            ui.leverFill.style.height = state.powerInput + "%";
+            ui.leverHandle.style.bottom = state.powerInput + "%";
+            ui.valPower.innerText = Math.round(state.powerInput);
+        }
+
+        // Mouse Drag Logic
+        sliderContainer.addEventListener('mousedown', (e) => {
+            if(state.gameOver) return;
+            state.isDragging = true;
+            handleDrag(e);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if(state.isDragging) handleDrag(e);
+        });
+        window.addEventListener('mouseup', () => state.isDragging = false);
+
+        function handleDrag(e) {
+            const rect = sliderContainer.getBoundingClientRect();
+            // Mouse Y relative to container bottom (inversed)
+            const y = e.clientY - rect.top; 
+            const h = rect.height;
+            const pct = 100 - ((y / h) * 100);
+            updatePower(pct);
+        }
+
+        // Keyboard Logic
+        window.handleKeyDown = function(e) {
+            if(state.gameOver || !state.playing) return;
+            
+            if(e.key === "ArrowUp") {
+                updatePower(state.powerInput + 5);
+                e.preventDefault();
+            } else if(e.key === "ArrowDown") {
+                updatePower(state.powerInput - 5);
+                e.preventDefault();
+            }
+        }
+
+        // --- OYUN MANTIĞI ---
+
+        window.startGame = function() {
+            ui.modal.classList.add('hidden');
+            resize();
+            resetSim();
+            state.playing = true;
+            requestAnimationFrame(loop);
+        };
+
+        window.setMode = function(m) {
+            state.mode = m;
+            
+            if(m === 'holo') {
+                ui.btnHolo.classList.add('active');
+                ui.btnDeniz.classList.remove('active');
+                ui.holoHud.classList.remove('hidden');
+                ui.denizHud.classList.add('hidden');
+                document.body.style.backgroundImage = 'linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px)';
+            } else {
+                ui.btnDeniz.classList.add('active');
+                ui.btnHolo.classList.remove('active');
+                ui.holoHud.classList.add('hidden');
+                ui.denizHud.classList.remove('hidden');
+                document.body.style.backgroundImage = 'none';
+            }
+        };
+
+        window.setLoad = function(type) {
+            if(state.height > 0.5) return; 
+            
+            document.querySelectorAll('.load-card').forEach(c => c.classList.remove('active'));
+            
+            if(type === 'brick') { state.mass = 200; document.getElementById('load-brick').classList.add('active'); }
+            else if(type === 'steel') { state.mass = 500; document.getElementById('load-steel').classList.add('active'); }
+            else { state.mass = 1000; document.getElementById('load-gold').classList.add('active'); }
+        };
+
+        window.resetSim = function() {
+            state.height = 0; state.velocity = 0; state.heat = 25; state.time = 0;
+            state.powerInput = 0; state.gameOver = false; state.hasStarted = false;
+            updatePower(0);
+            ui.msg.classList.add('hidden');
+            ui.valHeat.style.color = "white";
+            ui.heatContainer.classList.remove('heat-danger');
+            state.playing = true;
+        };
+
+        function resize() {
+            state.w = document.getElementById('sim-container').clientWidth;
+            state.h = document.getElementById('sim-container').clientHeight;
+            canvas.width = state.w; canvas.height = state.h;
+        }
+        window.addEventListener('resize', resize);
+
+        // --- FİZİK MOTORU ---
+        function updatePhysics(dt) {
+            if(!state.playing || state.gameOver) return;
+
+            // Kuvvet Hesapları
+            const motorForce = (state.powerInput / 100) * state.maxForce;
+            const gravityForce = state.mass * state.g;
+            let netForce = motorForce - gravityForce;
+            
+            if(state.height <= 0 && netForce < 0) {
+                netForce = 0;
+                state.velocity = 0;
+                state.height = 0;
+            }
+
+            const acceleration = netForce / state.mass;
+            state.velocity += acceleration * dt;
+            state.velocity *= 0.99; // Hava sürtünmesi
+            state.height += state.velocity * dt;
+
+            // --- OYUN DURUMLARI ---
+
+            if(!state.hasStarted && state.height > 0.1) state.hasStarted = true;
+            if(state.hasStarted) state.time += dt;
+
+            // Isınma
+            if(state.powerInput > 60) {
+                // Isınma hızı kütleye ve güce bağlı
+                const heatFactor = (state.powerInput - 60) * (state.mass / 200) * 0.05;
+                state.heat += heatFactor * dt;
+            } else {
+                state.heat -= 5 * dt;
+            }
+            state.heat = Math.max(25, state.heat);
+
+            ui.valHeat.innerText = Math.round(state.heat);
+            const heatPct = ((state.heat - 25) / (state.maxHeat - 25)) * 100;
+            ui.heatBarMini.style.width = Math.min(100, heatPct) + "%";
+            
+            if(state.heat > 100) {
+                ui.valHeat.style.color = "#ff2a2a";
+                ui.heatContainer.classList.add('heat-danger');
+            } else {
+                ui.valHeat.style.color = "white";
+                ui.heatContainer.classList.remove('heat-danger');
+            }
+
+            if(state.heat >= state.maxHeat) endGame(false, "MOTOR YANDI", "Aşırı ısınma nedeniyle sistem kapatıldı.");
+
+            // Sınırlar
+            if(state.height < 0) {
+                state.height = 0;
+                if(state.velocity < -8) endGame(false, "YÜK PARÇALANDI", "Yere çok sert iniş yapıldı.");
+                state.velocity = 0;
+            }
+            
+            const maxH = state.targetH + 10;
+            if(state.height > maxH) {
+                state.height = maxH; state.velocity = 0;
+            }
+
+            // Kazanma
+            if(Math.abs(state.height - state.targetH) < 1.0 && Math.abs(state.velocity) < 0.5) {
+                endGame(true, "BAŞARILI", `Yük güvenle ${state.targetH}m yüksekliğe ulaştı.`);
+            }
+
+            // UI
+            ui.hudHeight.innerText = state.height.toFixed(1);
+            ui.hudTime.innerText = state.time.toFixed(1);
+
+            // Holo Değerleri
+            if(state.mode === 'holo') {
+                const work = state.mass * state.g * state.height;
+                const power = work / (state.time || 1);
+                
+                ui.valWeight.innerText = Math.round(gravityForce) + " N";
+                ui.valForce.innerText = Math.round(netForce) + " N";
+                ui.valWork.innerText = (work/1000).toFixed(1) + " kJ";
+                ui.valCalcPower.innerText = (power/1000).toFixed(1) + " kW";
+
+                ui.barForce.style.width = Math.min(100, Math.abs(netForce) / 5000 * 100) + "%";
+                ui.barWork.style.width = Math.min(100, (work / (state.mass * 9.8 * 50)) * 100) + "%";
+                ui.barCalcPower.style.width = Math.min(100, (power / 20000) * 100) + "%";
+            }
+        }
+
+        function endGame(success, title, desc) {
+            state.gameOver = true;
+            ui.msg.classList.remove('hidden');
+            ui.msgTitle.innerText = title;
+            ui.msgDesc.innerText = desc;
+            
+            ui.msgTitle.className = success ? "text-2xl font-tech text-cyber-green mb-2" : "text-2xl font-tech text-cyber-red mb-2";
+            ui.msgIcon.className = success ? "fa-solid fa-circle-check text-5xl mb-4 text-cyber-green" : "fa-solid fa-triangle-exclamation text-5xl mb-4 text-cyber-red";
+        }
+
+        // --- ÇİZİM ---
+        function draw() {
+            ctx.clearRect(0,0,state.w,state.h);
+            
+            const groundY = state.h - 50;
+            const pxPerM = (state.h - 100) / 60; 
+            const loadY = groundY - (state.height * pxPerM);
+            const targetY = groundY - (state.targetH * pxPerM);
+            const centerX = state.w / 2;
+
+            // Grid (Holo)
+            if(state.mode === 'holo') {
+                ctx.strokeStyle = "rgba(0, 243, 255, 0.1)"; ctx.lineWidth = 1; ctx.beginPath();
+                for(let i=0; i<state.w; i+=50) { ctx.moveTo(i,0); ctx.lineTo(i,state.h); }
+                for(let i=0; i<state.h; i+=50) { ctx.moveTo(0,i); ctx.lineTo(state.w,i); }
+                ctx.stroke();
+            }
+
+            // Hedef
+            ctx.strokeStyle = "#0aff0a"; ctx.lineWidth = 2; ctx.setLineDash([10, 10]);
+            ctx.beginPath(); ctx.moveTo(0, targetY); ctx.lineTo(state.w, targetY); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = "#0aff0a"; ctx.font = "12px monospace"; ctx.fillText(`HEDEF: ${state.targetH}m`, 20, targetY - 5);
+
+            // Vinç
+            ctx.fillStyle = "#1e293b"; ctx.fillRect(centerX - 100, 0, 20, groundY);
+            ctx.fillRect(centerX - 100, 20, 200, 20);
+
+            // Halat
+            ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(centerX + 60, 40); ctx.lineTo(centerX + 60, loadY); ctx.stroke();
+
+            // Yük
+            let loadColor = state.mass === 200 ? "#ff2a2a" : (state.mass === 500 ? "#3b82f6" : "#ff9e00");
+            let loadSize = state.mass === 200 ? 30 : (state.mass === 500 ? 40 : 50);
+            
+            ctx.fillStyle = loadColor;
+            ctx.shadowColor = loadColor; ctx.shadowBlur = state.mode === 'holo' ? 15 : 0;
+            ctx.fillRect(centerX + 60 - loadSize/2, loadY, loadSize, loadSize);
+            ctx.strokeStyle = "white"; ctx.lineWidth = 2; ctx.shadowBlur=0;
+            ctx.strokeRect(centerX + 60 - loadSize/2, loadY, loadSize, loadSize);
+            
+            // Zemin
+            const grad = ctx.createLinearGradient(0, groundY, 0, state.h);
+            grad.addColorStop(0, "#334155"); grad.addColorStop(1, "#0f172a");
+            ctx.fillStyle = grad; ctx.fillRect(0, groundY, state.w, 50);
+
+            // Vektörler (Holo)
+            if(state.mode === 'holo' && state.height > 0) {
+                drawArrow(centerX+100, loadY + loadSize/2, centerX+100, loadY + loadSize/2 + 50, "#94a3b8", "mg");
+                const fLen = (state.powerInput / 100) * 80;
+                if(fLen > 5) drawArrow(centerX+100, loadY + loadSize/2, centerX+100, loadY + loadSize/2 - fLen, "#00f3ff", "F");
+            }
+        }
+
+        function drawArrow(x1, y1, x2, y2, color, label) {
+            const headlen = 10; const angle = Math.atan2(y2 - y1, x2 - x1);
+            ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headlen * Math.cos(angle - Math.PI / 6), y2 - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headlen * Math.cos(angle + Math.PI / 6), y2 - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.fill();
+            ctx.font = "12px monospace"; ctx.fillText(label, x2 + 10, (y1+y2)/2);
+        }
+
+        function loop() {
+            updatePhysics(0.016);
+            draw();
+            if(state.playing) requestAnimationFrame(loop);
+        }
+
+        // Başlat
+        setMode('deniz');
+        setLoad('brick');
+    </script>
+</body>
+</html>

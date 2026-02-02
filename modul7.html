@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bölüm 3: Sürat ve Hız • Hız Tutkusu (V6)</title>
+
+  <!-- Tailwind config BEFORE CDN -->
+  <script>
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            tech: ["Orbitron", "sans-serif"],
+            mono: ["Share Tech Mono", "monospace"],
+            body: ["Rajdhani", "sans-serif"],
+          },
+          colors: {
+            cyber: {
+              bg: "#050505",
+              panel: "#0f172a",
+              cyan: "#00f3ff",
+              blue: "#3b82f6",
+              red: "#ff2a2a",
+              purple: "#d946ef",
+              orange: "#f97316",
+              emerald: "#22c55e",
+              slate: "#94a3b8",
+            },
+          },
+          boxShadow: {
+            neonCyan: "0 0 24px rgba(0,243,255,0.25)",
+            neonBlue: "0 0 24px rgba(59,130,246,0.25)",
+            neonOrange: "0 0 26px rgba(249,115,22,0.25)",
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com?plugins=line-clamp"></script>
+
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    html, body { margin:0; padding:0; width:100%; height:100%; background:#050505; color:#e2e8f0; font-family: Rajdhani, sans-serif; overflow:hidden; }
+    .font-tech { font-family: Orbitron, sans-serif; }
+    .font-mono { font-family: "Share Tech Mono", monospace; }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(15,23,42,.65); }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.55); }
+
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(15,23,42,.92), rgba(2,6,23,.78));
+      backdrop-filter: blur(10px);
+      border-right: 1px solid rgba(59,130,246,0.25);
+      box-shadow: 0 18px 60px rgba(0,0,0,.55);
+    }
+    .glass-top {
+      background: linear-gradient(145deg, rgba(15,23,42,.80), rgba(0,0,0,.55));
+      backdrop-filter: blur(10px);
+    }
+
+    .seg { display:flex; gap:8px; padding:6px; border:1px solid rgba(71,85,105,.65); border-radius:999px; background: rgba(2,6,23,.35); }
+    .seg button {
+      flex:1; padding:10px 12px; border-radius:999px;
+      font-weight:900; font-size:11px; letter-spacing:.10em; text-transform:uppercase;
+      transition:.15s ease; border:1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.04); color: rgba(226,232,240,.82);
+    }
+    .seg button.active {
+      background: linear-gradient(90deg, rgba(59,130,246,.95), rgba(0,243,255,.75));
+      color: white; box-shadow: 0 10px 25px rgba(59,130,246,.15);
+      border-color: rgba(0,243,255,.25);
+    }
+    .seg button:not(.active):hover { background: rgba(148,163,184,.10); }
+
+    .scanline { width:100%; height:2px; background: rgba(0,243,255,0.10); position:absolute; top:0; left:0; animation: scan 3s linear infinite; pointer-events:none; }
+    @keyframes scan { 0%{ top:0; } 100%{ top:100%; } }
+    .noise::before {
+      content:""; position:absolute; inset:0; pointer-events:none; opacity:.12; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E");
+    }
+
+    .hud-card { backdrop-filter: blur(10px); border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.35); max-width: min(560px, 94vw); }
+    .hud-btn {
+      padding: 4px 10px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06);
+      font-size: 10px;
+    }
+    .hud-btn:hover { background: rgba(255,255,255,.10); }
+
+    .ctrl-btn { transition: .12s ease; border-bottom: 4px solid rgba(15,23,42,.8); user-select:none; }
+    .ctrl-btn:active { transform: translateY(2px); border-bottom-width: 0; }
+
+    main, #sim-container { min-height: 0; }
+  </style>
+</head>
+
+<body class="flex flex-col h-screen select-none">
+
+  <!-- INTRO MODAL -->
+  <div id="intro-modal" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+    <div class="relative w-full max-w-5xl border border-cyber-cyan/40 bg-slate-900/80 shadow-[0_0_60px_rgba(0,243,255,0.18)] overflow-hidden rounded-2xl noise">
+      <div class="h-1 bg-gradient-to-r from-cyber-blue via-cyber-cyan to-cyber-orange"></div>
+
+      <div class="relative p-7 md:p-10">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-8">
+          <div class="md:flex-1">
+            <div class="text-center md:text-left">
+              <div class="flex items-center justify-center md:justify-start gap-3">
+                <div class="w-12 h-12 rounded-xl bg-cyber-cyan/10 border border-cyber-cyan/30 flex items-center justify-center shadow-neonCyan">
+                  <i class="fa-solid fa-gauge-high text-2xl text-cyber-cyan"></i>
+                </div>
+                <div>
+                  <h1 class="font-tech text-3xl md:text-4xl text-white tracking-widest mb-1">HIZ TUTKUSU</h1>
+                  <p class="font-mono text-cyber-blue text-xs tracking-[0.35em]">TYMM 9 • SÜRAT / HIZ • V6</p>
+                </div>
+              </div>
+
+              <p class="mt-5 text-slate-300/90 leading-relaxed max-w-2xl">
+                HOLO‑G modunda simülasyonun en alt satırında <span class="text-cyber-cyan font-bold">vx, vy</span> ve
+                <span class="text-cyber-orange font-bold">v̄</span> değerlerini takip et. DENİZ modunda da aynı ölçümler HUD’a eklendi.
+              </p>
+
+              <div class="mt-6 grid md:grid-cols-2 gap-4 text-sm">
+                <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+                  <h3 class="text-cyber-cyan font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-microscope"></i> HOLO‑G (Analiz)
+                  </h3>
+                  <ul class="mt-3 space-y-2 text-slate-300/90">
+                    <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>Alınan yol (x) ve yer değiştirme (Δx) farklıdır.</span></li>
+                    <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>Anlık hız vektörü: vx, vy (m/s).</span></li>
+                    <li class="flex gap-2"><i class="fa-solid fa-check text-cyber-cyan mt-1"></i><span>NOT kutusunu kapatıp açabilirsin.</span></li>
+                  </ul>
+                </div>
+
+                <div class="p-4 border border-slate-700/70 bg-black/35 rounded-xl">
+                  <h3 class="text-cyber-orange font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-gamepad"></i> DENİZ (Görev)
+                  </h3>
+                  <ul class="mt-3 space-y-2 text-slate-300/90">
+                    <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Yakıt bitmeden kontrol noktalarını sırayla geç.</span></li>
+                    <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>Pist dışına çıkarsan hızın düşer ve yakıt daha hızlı azalır.</span></li>
+                    <li class="flex gap-2"><i class="fa-solid fa-bolt text-cyber-orange mt-1"></i><span>DENİZ HUD daha kompakt: sürat/yakıt/süre + x/Δx/v̄/vx-vy.</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:w-[360px]">
+            <div class="text-xs text-slate-400 font-bold tracking-widest mb-3">BAŞLANGIÇ MODU</div>
+            <div class="seg" aria-label="Mod seçim">
+              <button id="seg-holo" class="active" type="button" onclick="App.setMode('holo', {silent:true}); App.setIntroMode('holo');">
+                <i class="fa-solid fa-robot mr-2"></i> HOLO‑G
+              </button>
+              <button id="seg-deniz" type="button" onclick="App.setMode('deniz', {silent:true}); App.setIntroMode('deniz');">
+                <i class="fa-solid fa-gamepad mr-2"></i> DENİZ
+              </button>
+            </div>
+
+            <div class="mt-4 p-4 rounded-xl border border-white/10 bg-black/30">
+              <div class="flex items-center justify-between gap-3">
+                <div class="text-[10px] font-mono text-slate-400 tracking-widest">HIZLI İPUCU</div>
+                <span class="text-[10px] font-mono text-slate-300" id="intro-tip-title">HOLO‑G: Analiz</span>
+              </div>
+              <p class="mt-2 text-sm text-slate-200/90 leading-relaxed" id="intro-tip-body">
+                Alttaki tek satırda x, Δx, sürat, vx-vy ve v̄ değerlerini izle.
+              </p>
+            </div>
+
+            <button class="mt-5 w-full py-4 bg-gradient-to-r from-cyber-blue to-cyber-cyan hover:from-blue-600 hover:to-cyber-cyan text-white font-extrabold font-tech text-lg rounded-xl transition shadow-lg tracking-widest"
+              onclick="App.start()">
+              SİSTEMİ BAŞLAT
+            </button>
+
+            <p class="mt-3 text-[11px] text-slate-500 leading-relaxed">
+              Kontroller: Klavye okları / WASD. Mobilde sağ paneldeki yön tuşları.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP LAYOUT -->
+  <div class="flex h-full w-full overflow-hidden">
+    <!-- MAIN -->
+    <main class="flex-1 flex flex-col relative bg-cyber-bg min-w-0 min-h-0">
+      <!-- TOP BAR -->
+      <header class="glass-top border-b border-white/10 p-5 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 z-10 shrink-0">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] text-cyber-blue font-mono border border-cyber-blue/30 px-2 py-0.5 rounded bg-blue-500/5">TYMM 9</span>
+            <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Sürat • Hız</span>
+            <span id="mode-pill" class="text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-cyan/30 text-cyber-cyan bg-cyber-cyan/10 tracking-widest">MOD HOLO‑G</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded border border-white/10 text-slate-300 bg-white/5 tracking-widest">
+              SEVİYE <span id="level-indicator">1</span>/3
+            </span>
+          </div>
+          <h2 class="text-3xl md:text-4xl font-tech text-white mt-2 leading-none" id="track-name">1. DÜZ PİST</h2>
+          <p class="mt-2 text-sm text-slate-300/80 max-w-3xl line-clamp-2" id="mode-hint">
+            HOLO‑G: Alttaki satırda x, Δx, sürat ve hız bileşenlerini izle.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="seg" aria-label="Mod seçici">
+            <button id="btn-holo" class="active" type="button" onclick="App.setMode('holo')"><i class="fa-solid fa-robot mr-2"></i>HOLO‑G</button>
+            <button id="btn-deniz" type="button" onclick="App.setMode('deniz')"><i class="fa-solid fa-gamepad mr-2"></i>DENİZ</button>
+          </div>
+
+          <button class="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition"
+            title="Yönergeler" onclick="App.openIntro()">
+            <i class="fa-solid fa-circle-question"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- SIM -->
+      <div id="sim-container" class="flex-1 relative overflow-hidden min-h-0">
+        <div class="scanline"></div>
+        <canvas id="gameCanvas" class="block w-full h-full"></canvas>
+
+        <!-- HOLO NOTE (toggleable) -->
+        <div id="holo-overlay" class="hud-card absolute top-4 left-4 bg-black/55 border border-cyber-cyan/40 px-4 py-3 pointer-events-auto">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-circle-info text-cyber-cyan"></i>
+              <span class="text-[10px] font-tech tracking-widest text-cyber-cyan font-extrabold">HOLO‑G NOTU</span>
+            </div>
+            <button id="holo-note-toggle" class="hud-btn text-[10px] font-mono tracking-widest" type="button" onclick="App.toggleHoloNote()">
+              KAPAT
+            </button>
+          </div>
+          <p class="text-white text-xs mt-2 leading-snug">
+            Sarı iz: alınan yol. Mavi ok: yer değiştirme. Hız (vektörel) yön içerir, sürat yalnızca büyüklüktür.
+          </p>
+        </div>
+
+        <!-- HOLO BOTTOM LINE (INSIDE SIM) -->
+        <div id="holo-bottomline"
+             class="absolute left-0 right-0 bottom-0 z-20 bg-black/65 border-t border-cyber-blue/30 backdrop-blur px-3 py-2">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px] md:text-[11px] font-mono">
+            <div class="text-slate-200/90 flex items-center flex-wrap">
+              <button id="bl-note-btn" class="hud-btn text-[10px] font-mono tracking-widest mr-2" type="button" onclick="App.toggleHoloNote()">NOT</button>
+              <span>
+                x: <span id="bl-dist" class="text-yellow-400">0.0</span> m
+                • Δx: <span id="bl-disp" class="text-cyan-300">0.0</span> m
+                • t: <span id="bl-time" class="text-slate-100">0.0</span> s
+              </span>
+            </div>
+            <div class="text-slate-200/90">
+              sürat: <span id="bl-speed" class="text-slate-100">0</span> km/h
+              • v: (<span id="bl-vx" class="text-cyber-cyan">0.00</span>,
+                    <span id="bl-vy" class="text-cyber-cyan">0.00</span>) m/s
+              • v̄: <span id="bl-vavg" class="text-cyber-orange">0.00</span> m/s
+            </div>
+          </div>
+        </div>
+
+        <!-- DENIZ HUD (COMPACT + EXTRA MEASUREMENTS) -->
+        <div id="deniz-hud" class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 w-full max-w-xl px-3 hidden">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="hud-card bg-slate-900/65 border border-white/10 p-2">
+              <div class="text-[9px] text-slate-400 font-bold tracking-widest">SÜRAT</div>
+              <div class="text-2xl font-mono text-white leading-none mt-1" id="game-speed">0</div>
+              <div class="text-[9px] text-slate-500 font-mono">km/h</div>
+            </div>
+
+            <div class="hud-card bg-slate-900/65 border border-white/10 p-2">
+              <div class="flex justify-between text-[9px] text-slate-400 font-bold tracking-widest">
+                <span>YAKIT</span><span class="font-mono" id="fuel-text">100%</span>
+              </div>
+              <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden border border-slate-600 mt-2">
+                <div id="fuel-bar" class="h-full bg-gradient-to-r from-cyber-red to-cyber-emerald w-full transition-all"></div>
+              </div>
+              <div class="text-[9px] mt-2 font-mono text-slate-400">
+                CEZA: <span id="offtrack-pen" class="text-slate-200">0%</span>
+              </div>
+            </div>
+
+            <div class="hud-card bg-slate-900/65 border border-white/10 p-2">
+              <div class="text-[9px] text-slate-400 font-bold tracking-widest">SÜRE</div>
+              <div class="text-xl font-mono text-cyber-orange leading-none mt-2" id="lap-time">00:00.0</div>
+              <div class="text-[9px] text-slate-500 font-mono">tur</div>
+            </div>
+          </div>
+
+          <div class="mt-2 hud-card bg-black/55 border border-white/10 px-3 py-2">
+            <div class="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[10px] font-mono text-slate-200/90">
+              <div>
+                x: <span id="dz-dist" class="text-yellow-400">0.0</span> m
+                • Δx: <span id="dz-disp" class="text-cyan-300">0.0</span> m
+                • v̄: <span id="dz-vavg" class="text-cyber-orange">0.00</span> m/s
+              </div>
+              <div>
+                v: (<span id="dz-vx" class="text-cyber-cyan">0.00</span>,
+                    <span id="dz-vy" class="text-cyber-cyan">0.00</span>) m/s
+              </div>
+            </div>
+          </div>
+
+          <div id="deniz-warning" class="mt-2 hud-card bg-black/60 border border-cyber-orange/40 px-4 py-2 hidden">
+            <div class="flex items-center gap-2 text-cyber-orange text-xs font-bold tracking-widest">
+              <i class="fa-solid fa-triangle-exclamation"></i> PİST DIŞI! Hız düşer, yakıt daha hızlı biter.
+            </div>
+          </div>
+        </div>
+
+        <!-- LEVEL COMPLETE -->
+        <div id="level-complete" class="absolute inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden">
+          <div class="text-center p-8 border border-cyber-emerald/60 rounded-2xl bg-slate-900/90 max-w-md w-full shadow-2xl noise relative overflow-hidden">
+            <div class="h-1 bg-gradient-to-r from-cyber-emerald via-cyber-cyan to-cyber-blue absolute top-0 left-0 right-0"></div>
+            <i class="fa-solid fa-flag-checkered text-6xl text-cyber-emerald mb-4"></i>
+            <h2 class="text-3xl font-tech text-white mb-2">TUR TAMAMLANDI!</h2>
+            <p class="text-slate-300 text-sm mb-6" id="level-stats">Veriler kaydedildi.</p>
+            <div class="flex gap-3">
+              <button onclick="App.nextLevel()" class="flex-1 px-5 py-3 bg-cyber-blue hover:bg-blue-500 text-white rounded-xl font-bold transition">SONRAKİ</button>
+              <button onclick="App.resetLevel()" class="flex-1 px-5 py-3 bg-black/40 border border-white/10 text-slate-200 rounded-xl font-bold hover:bg-white/5 transition">TEKRAR</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- SIDE PANEL -->
+    <aside class="w-[320px] glass-panel flex flex-col z-20 shrink-0 border-l border-white/10">
+      <div class="h-16 flex items-center px-6 border-b border-white/10 bg-black/20">
+        <i class="fa-solid fa-route text-cyber-cyan mr-3"></i>
+        <div class="min-w-0">
+          <h1 class="font-tech text-sm text-white tracking-wider truncate">PİST KONTROL</h1>
+          <p class="text-[10px] text-slate-400 font-mono tracking-widest">İLERLEME / KONTROLLER</p>
+        </div>
+      </div>
+
+      <div class="p-5 flex-1 overflow-y-auto">
+        <div class="bg-black/30 border border-white/10 rounded-xl p-4">
+          <div class="flex items-center justify-between text-[10px] text-slate-400 font-bold tracking-widest">
+            <span>İLERLEME</span>
+            <span class="font-mono"><span id="cp-now">0</span>/<span id="cp-total">0</span></span>
+          </div>
+          <div class="w-full bg-slate-900 h-2 rounded mt-3 overflow-hidden border border-white/10">
+            <div id="progress-bar" class="h-full bg-cyber-emerald w-0 transition-all"></div>
+          </div>
+        </div>
+
+        <div class="mt-5 p-4 bg-black/30 border border-white/10 rounded-xl">
+          <div class="text-[10px] text-slate-400 font-bold tracking-widest mb-3">MOBİL KONTROL</div>
+          <div class="grid grid-cols-3 gap-2 select-none">
+            <div></div>
+            <button class="ctrl-btn bg-slate-700/70 hover:bg-slate-600/80 active:bg-cyber-blue p-4 rounded-lg text-white shadow-lg border border-white/10"
+              onpointerdown="App.inputStart('up')" onpointerup="App.inputEnd('up')" onpointercancel="App.inputEnd('up')">
+              <i class="fa-solid fa-chevron-up"></i>
+            </button>
+            <div></div>
+
+            <button class="ctrl-btn bg-slate-700/70 hover:bg-slate-600/80 active:bg-cyber-blue p-4 rounded-lg text-white shadow-lg border border-white/10"
+              onpointerdown="App.inputStart('left')" onpointerup="App.inputEnd('left')" onpointercancel="App.inputEnd('left')">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+
+            <button class="ctrl-btn bg-slate-700/70 hover:bg-slate-600/80 active:bg-cyber-blue p-4 rounded-lg text-white shadow-lg border border-white/10"
+              onpointerdown="App.inputStart('down')" onpointerup="App.inputEnd('down')" onpointercancel="App.inputEnd('down')">
+              <i class="fa-solid fa-chevron-down"></i>
+            </button>
+
+            <button class="ctrl-btn bg-slate-700/70 hover:bg-slate-600/80 active:bg-cyber-blue p-4 rounded-lg text-white shadow-lg border border-white/10"
+              onpointerdown="App.inputStart('right')" onpointerup="App.inputEnd('right')" onpointercancel="App.inputEnd('right')">
+              <i class="fa-solid fa-rotate-right"></i>
+            </button>
+          </div>
+
+          <div class="mt-4 text-[11px] text-slate-400">
+            Klavye: Oklar / WASD • R: Sıfırla • N: Sonraki
+          </div>
+        </div>
+
+        <div class="mt-5 grid grid-cols-2 gap-3">
+          <button onclick="App.resetLevel()"
+            class="py-3 rounded-xl bg-black/30 border border-white/10 text-slate-200 font-bold hover:bg-white/5 transition">
+            <i class="fa-solid fa-rotate-left mr-1"></i> SIFIRLA
+          </button>
+          <button onclick="App.nextLevel()"
+            class="py-3 rounded-xl bg-cyber-blue/90 border border-cyber-blue/30 text-white font-bold hover:bg-cyber-blue transition shadow-neonBlue">
+            <i class="fa-solid fa-forward mr-1"></i> SONRAKİ
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const App = {
+      canvas: null,
+      ctx: null,
+      dpr: 1,
+      raf: null,
+      lastT: 0,
+
+      meterPerPx: 0.02, // 1px = 0.02 m
+
+      inputs: { up:false, down:false, left:false, right:false },
+      keyMap: {
+        ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+        KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right"
+      },
+
+      ui: {},
+
+      state: {
+        mode: "holo",
+        levelIdx: 0,
+        isPlaying: false,
+
+        x: 0, y: 0,
+        angle: 0, // deg
+        speed: 0, // px/s
+
+        startPos: {x:0, y:0},
+        path: [],
+        totalDistM: 0,
+
+        fuel: 100,
+        offTrackPenalty: 0,
+        elapsed: 0,
+
+        checkpoints: [],
+        currentCp: 0,
+        onTrack: true,
+
+        lvlData: null,
+        frame: 0,
+
+        holoNoteVisible: true
+      },
+
+      levels: [
+        {
+          name: "1. DÜZ PİST",
+          setup: (w, h) => ({
+            start: {x: 120, y: h/2, angle: 0},
+            cps: [{x: w-140, y: h/2, r: 56}],
+            draw: (ctx, mode) => {
+              const y = h/2 - 64;
+              const hh = 128;
+              if (mode === "deniz") {
+                ctx.fillStyle = "#334155";
+                ctx.fillRect(60, y, w-120, hh);
+
+                ctx.strokeStyle = "rgba(255,255,255,0.22)";
+                ctx.lineWidth = 2;
+                ctx.setLineDash([18,18]);
+                ctx.beginPath(); ctx.moveTo(60, h/2); ctx.lineTo(w-60, h/2); ctx.stroke();
+                ctx.setLineDash([]);
+              } else {
+                ctx.fillStyle = "rgba(59,130,246,0.08)";
+                ctx.fillRect(60, y, w-120, hh);
+                ctx.strokeStyle = "rgba(0,243,255,0.35)";
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(60, y, w-120, hh);
+              }
+            },
+            isOnTrack: (x, y) => x > 60 && x < w-60 && y > h/2-64 && y < h/2+64
+          })
+        },
+        {
+          name: "2. OVAL PİST",
+          setup: (w, h) => {
+            const cx = w/2, cy = h/2;
+            return {
+              start: {x: cx, y: cy+160, angle: -90},
+              cps: [
+                {x:cx+170,y:cy,r:64}, {x:cx,y:cy-170,r:64},
+                {x:cx-170,y:cy,r:64}, {x:cx,y:cy+160,r:44}
+              ],
+              draw: (ctx, mode) => {
+                const outA=260, outB=210, inA=160, inB=110;
+                ctx.save();
+                if (mode==="deniz") {
+                  ctx.strokeStyle="#334155"; ctx.lineWidth=100;
+                  ctx.beginPath(); ctx.ellipse(cx,cy,200,150,0,0,Math.PI*2); ctx.stroke();
+
+                  ctx.lineWidth=4; ctx.strokeStyle="rgba(255,255,255,0.20)";
+                  ctx.beginPath(); ctx.ellipse(cx,cy,outA,outB,0,0,Math.PI*2); ctx.stroke();
+                  ctx.beginPath(); ctx.ellipse(cx,cy,inA,inB,0,0,Math.PI*2); ctx.stroke();
+                } else {
+                  ctx.strokeStyle="rgba(59,130,246,0.18)"; ctx.lineWidth=100;
+                  ctx.beginPath(); ctx.ellipse(cx,cy,200,150,0,0,Math.PI*2); ctx.stroke();
+
+                  ctx.lineWidth=1.5; ctx.strokeStyle="rgba(0,243,255,0.35)";
+                  ctx.beginPath(); ctx.ellipse(cx,cy,outA,outB,0,0,Math.PI*2); ctx.stroke();
+                  ctx.beginPath(); ctx.ellipse(cx,cy,inA,inB,0,0,Math.PI*2); ctx.stroke();
+                }
+                ctx.restore();
+              },
+              isOnTrack: (x,y) => {
+                const dx=x-cx, dy=y-cy;
+                const out=(dx*dx)/(260*260)+(dy*dy)/(210*210);
+                const inn=(dx*dx)/(160*160)+(dy*dy)/(110*110);
+                return out<=1 && inn>=1;
+              }
+            };
+          }
+        },
+        {
+          name: "3. SONSUZLUK",
+          setup: (w, h) => {
+            const cx = w/2, cy = h/2, r = 130;
+            return {
+              start: {x: cx-r, y: cy+r, angle: -45},
+              cps: [
+                {x:cx-r,y:cy-r,r:56},{x:cx,y:cy,r:56},{x:cx+r,y:cy+r,r:56},
+                {x:cx+r,y:cy-r,r:56},{x:cx-r,y:cy+r,r:44}
+              ],
+              draw: (ctx, mode) => {
+                ctx.save();
+                ctx.strokeStyle = (mode==="deniz") ? "#334155" : "rgba(59,130,246,0.10)";
+                ctx.lineWidth = 86;
+                ctx.beginPath(); ctx.arc(cx-r, cy, r, 0, Math.PI*2); ctx.stroke();
+                ctx.beginPath(); ctx.arc(cx+r, cy, r, 0, Math.PI*2); ctx.stroke();
+
+                if (mode==="holo") {
+                  ctx.strokeStyle = "rgba(0,243,255,0.22)";
+                  ctx.lineWidth = 1.5;
+                  ctx.beginPath(); ctx.arc(cx-r, cy, r+43, 0, Math.PI*2); ctx.stroke();
+                  ctx.beginPath(); ctx.arc(cx-r, cy, r-43, 0, Math.PI*2); ctx.stroke();
+                  ctx.beginPath(); ctx.arc(cx+r, cy, r+43, 0, Math.PI*2); ctx.stroke();
+                  ctx.beginPath(); ctx.arc(cx+r, cy, r-43, 0, Math.PI*2); ctx.stroke();
+                }
+                ctx.restore();
+              },
+              isOnTrack: (x,y) => {
+                const d1=Math.hypot(x-(cx-r),y-cy);
+                const d2=Math.hypot(x-(cx+r),y-cy);
+                return (d1<r+43 && d1>r-43) || (d2<r+43 && d2>r-43);
+              }
+            };
+          }
+        }
+      ],
+
+      openIntro() {
+        document.getElementById("intro-modal").classList.remove("hidden");
+        this.setIntroMode(this.state.mode);
+      },
+
+      setIntroMode(mode) {
+        const holoBtn = document.getElementById("seg-holo");
+        const denizBtn = document.getElementById("seg-deniz");
+        holoBtn.classList.toggle("active", mode==="holo");
+        denizBtn.classList.toggle("active", mode==="deniz");
+
+        const title = document.getElementById("intro-tip-title");
+        const body = document.getElementById("intro-tip-body");
+        if (mode==="holo") {
+          title.textContent = "HOLO‑G: Analiz";
+          body.textContent = "Alttaki tek satırda x, Δx, sürat, vx-vy ve v̄ değerlerini izle.";
+        } else {
+          title.textContent = "DENİZ: Görev";
+          body.textContent = "Yakıt bitmeden kontrol noktalarını sırayla geç; pist dışı ceza getirir.";
+        }
+        this.state.mode = mode;
+      },
+
+      toggleHoloNote() {
+        this.state.holoNoteVisible = !this.state.holoNoteVisible;
+        if (!this.ui.holoOverlay) return;
+
+        this.ui.holoOverlay.classList.toggle("hidden", !this.state.holoNoteVisible);
+        if (this.ui.holoNoteToggle) {
+          this.ui.holoNoteToggle.textContent = this.state.holoNoteVisible ? "KAPAT" : "AÇ";
+        }
+      },
+
+      start() {
+        document.getElementById("intro-modal").classList.add("hidden");
+
+        this.canvas = document.getElementById("gameCanvas");
+        this.ctx = this.canvas.getContext("2d", { alpha: true });
+
+        this.ui = {
+          modePill: document.getElementById("mode-pill"),
+          hint: document.getElementById("mode-hint"),
+          trackName: document.getElementById("track-name"),
+          levelInd: document.getElementById("level-indicator"),
+
+          holoOverlay: document.getElementById("holo-overlay"),
+          holoNoteToggle: document.getElementById("holo-note-toggle"),
+          holoBottom: document.getElementById("holo-bottomline"),
+
+          blDist: document.getElementById("bl-dist"),
+          blDisp: document.getElementById("bl-disp"),
+          blTime: document.getElementById("bl-time"),
+          blSpeed: document.getElementById("bl-speed"),
+          blVx: document.getElementById("bl-vx"),
+          blVy: document.getElementById("bl-vy"),
+          blVavg: document.getElementById("bl-vavg"),
+
+          denizHud: document.getElementById("deniz-hud"),
+          gameSpeed: document.getElementById("game-speed"),
+          fuelBar: document.getElementById("fuel-bar"),
+          fuelText: document.getElementById("fuel-text"),
+          offtrackPen: document.getElementById("offtrack-pen"),
+          lapTime: document.getElementById("lap-time"),
+          denizWarn: document.getElementById("deniz-warning"),
+
+          dzDist: document.getElementById("dz-dist"),
+          dzDisp: document.getElementById("dz-disp"),
+          dzVx: document.getElementById("dz-vx"),
+          dzVy: document.getElementById("dz-vy"),
+          dzVavg: document.getElementById("dz-vavg"),
+
+          progressBar: document.getElementById("progress-bar"),
+          cpNow: document.getElementById("cp-now"),
+          cpTotal: document.getElementById("cp-total"),
+
+          complete: document.getElementById("level-complete"),
+          levelStats: document.getElementById("level-stats"),
+        };
+
+        this.resize();
+        window.addEventListener("resize", () => this.resize());
+
+        window.addEventListener("keydown", (e) => {
+          const k = this.keyMap[e.code];
+          if (k) { this.inputs[k] = true; e.preventDefault(); }
+          if (e.code === "KeyR") this.resetLevel();
+          if (e.code === "KeyN") this.nextLevel();
+        }, { passive:false });
+
+        window.addEventListener("keyup", (e) => {
+          const k = this.keyMap[e.code];
+          if (k) { this.inputs[k] = false; e.preventDefault(); }
+        }, { passive:false });
+
+        this.setMode(this.state.mode, { silent:true });
+        this.loadLevel(0);
+
+        this.lastT = performance.now();
+        const tick = (t) => {
+          const dt = Math.min(0.033, Math.max(0.001, (t - this.lastT) / 1000));
+          this.lastT = t;
+          this.update(dt);
+          this.draw(dt);
+          this.raf = requestAnimationFrame(tick);
+        };
+        this.raf = requestAnimationFrame(tick);
+      },
+
+      resize() {
+        const container = document.getElementById("sim-container");
+        const rect = container.getBoundingClientRect();
+        this.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+        this.canvas.width = Math.floor(rect.width * this.dpr);
+        this.canvas.height = Math.floor(rect.height * this.dpr);
+        this.canvas.style.width = rect.width + "px";
+        this.canvas.style.height = rect.height + "px";
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+        if (this.state.isPlaying) this.loadLevel(this.state.levelIdx, { keepProgress:true });
+      },
+
+      inputStart(dir) { this.inputs[dir] = true; },
+      inputEnd(dir) { this.inputs[dir] = false; },
+
+      setMode(mode, opts={}) {
+        if (mode !== "holo" && mode !== "deniz") return;
+        this.state.mode = mode;
+
+        document.getElementById("btn-holo").classList.toggle("active", mode==="holo");
+        document.getElementById("btn-deniz").classList.toggle("active", mode==="deniz");
+        document.getElementById("seg-holo").classList.toggle("active", mode==="holo");
+        document.getElementById("seg-deniz").classList.toggle("active", mode==="deniz");
+
+        if (mode === "holo") {
+          this.ui.modePill.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-cyan/30 text-cyber-cyan bg-cyber-cyan/10 tracking-widest";
+          this.ui.modePill.textContent = "MOD HOLO‑G";
+          this.ui.hint.textContent = "HOLO‑G: Alttaki satırda x, Δx, sürat ve hız bileşenlerini izle.";
+
+          this.ui.holoBottom.classList.remove("hidden");
+          this.ui.denizHud.classList.add("hidden");
+          this.ui.denizWarn.classList.add("hidden");
+
+          this.ui.holoOverlay.classList.toggle("hidden", !this.state.holoNoteVisible);
+          if (this.ui.holoNoteToggle) this.ui.holoNoteToggle.textContent = this.state.holoNoteVisible ? "KAPAT" : "AÇ";
+        } else {
+          this.ui.modePill.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-cyber-orange/30 text-cyber-orange bg-cyber-orange/10 tracking-widest";
+          this.ui.modePill.textContent = "MOD DENİZ";
+          this.ui.hint.textContent = "DENİZ: Yakıt bitmeden kontrol noktalarından geç!";
+
+          this.ui.holoBottom.classList.add("hidden");
+          this.ui.holoOverlay.classList.add("hidden");
+          this.ui.denizHud.classList.remove("hidden");
+        }
+      },
+
+      loadLevel(idx, opts={}) {
+        if (idx >= this.levels.length) idx = 0;
+        if (idx < 0) idx = this.levels.length - 1;
+
+        const w = this.canvas.clientWidth;
+        const h = this.canvas.clientHeight;
+
+        const lvlData = this.levels[idx].setup(w, h);
+
+        const keepProgress = !!opts.keepProgress;
+        const prev = { currentCp: this.state.currentCp, fuel: this.state.fuel, elapsed: this.state.elapsed };
+
+        this.state.levelIdx = idx;
+        this.state.lvlData = lvlData;
+        this.state.isPlaying = true;
+
+        this.state.x = lvlData.start.x; this.state.y = lvlData.start.y; this.state.angle = lvlData.start.angle;
+        this.state.speed = 0;
+
+        this.state.startPos = { x: this.state.x, y: this.state.y };
+        this.state.path = [{ x: this.state.x, y: this.state.y }];
+        this.state.totalDistM = 0;
+
+        this.state.checkpoints = lvlData.cps.slice();
+        this.state.currentCp = keepProgress ? Math.min(prev.currentCp, this.state.checkpoints.length) : 0;
+
+        this.state.fuel = keepProgress ? prev.fuel : 100;
+        this.state.offTrackPenalty = 0;
+        this.state.elapsed = keepProgress ? prev.elapsed : 0;
+
+        this.state.frame = 0;
+
+        this.ui.trackName.textContent = this.levels[idx].name;
+        this.ui.levelInd.textContent = (idx + 1);
+
+        this.ui.progressBar.style.width = (this.state.currentCp / this.state.checkpoints.length * 100) + "%";
+        this.ui.cpNow.textContent = this.state.currentCp;
+        this.ui.cpTotal.textContent = this.state.checkpoints.length;
+
+        this.ui.complete.classList.add("hidden");
+      },
+
+      nextLevel() { this.loadLevel(this.state.levelIdx + 1); },
+      resetLevel() { this.loadLevel(this.state.levelIdx); },
+
+      fmtTime(t) {
+        const m = Math.floor(t / 60);
+        const s = t - m*60;
+        const ss = s.toFixed(1).padStart(4, "0");
+        return String(m).padStart(2, "0") + ":" + ss;
+      },
+
+      update(dt) {
+        if (!this.state.isPlaying || !this.state.lvlData) return;
+
+        this.state.elapsed += dt;
+        this.state.frame++;
+
+        const maxFwd = 520;   // px/s
+        const maxRev = -240;  // px/s
+        const accel = 760;    // px/s^2
+        const brake = 820;    // px/s^2
+        const baseTurn = 220; // deg/s
+
+        if (this.inputs.up) this.state.speed += accel * dt;
+        if (this.inputs.down) this.state.speed -= brake * dt;
+
+        const dragOn = this.state.onTrack ? 0.985 : 0.965;
+        this.state.speed *= Math.pow(dragOn, dt * 60);
+
+        this.state.speed = Math.max(maxRev, Math.min(maxFwd, this.state.speed));
+
+        const turnScale = Math.min(1, Math.max(0.25, Math.abs(this.state.speed) / maxFwd));
+        if (this.inputs.left)  this.state.angle -= baseTurn * turnScale * dt;
+        if (this.inputs.right) this.state.angle += baseTurn * turnScale * dt;
+
+        const rad = this.state.angle * Math.PI / 180;
+
+        const prevX = this.state.x, prevY = this.state.y;
+        this.state.x += Math.cos(rad) * this.state.speed * dt;
+        this.state.y += Math.sin(rad) * this.state.speed * dt;
+
+        const onTrack = this.state.lvlData.isOnTrack(this.state.x, this.state.y);
+        this.state.onTrack = onTrack;
+
+        const targetPen = onTrack ? 0 : 1;
+        const k = onTrack ? 2.5 : 1.8;
+        this.state.offTrackPenalty += (targetPen - this.state.offTrackPenalty) * (1 - Math.exp(-k * dt));
+        this.state.offTrackPenalty = Math.max(0, Math.min(1, this.state.offTrackPenalty));
+
+        if (!onTrack) this.state.speed *= Math.pow(0.94, dt * 60);
+
+        const dpx = Math.hypot(this.state.x - prevX, this.state.y - prevY);
+        const dM = dpx * this.meterPerPx;
+        this.state.totalDistM += dM;
+
+        if (this.state.mode === "holo" && this.state.frame % 3 === 0) {
+          this.state.path.push({ x: this.state.x, y: this.state.y });
+          if (this.state.path.length > 700) this.state.path.shift();
+        }
+
+        // Kinematics (common)
+        const dispM = Math.hypot(this.state.x - this.state.startPos.x, this.state.y - this.state.startPos.y) * this.meterPerPx;
+
+        const speedMps = Math.abs(this.state.speed) * this.meterPerPx;
+        const speedKmh = speedMps * 3.6;
+
+        const vx = Math.cos(rad) * this.state.speed * this.meterPerPx;
+        const vy = Math.sin(rad) * this.state.speed * this.meterPerPx;
+
+        const vAvg = dispM / Math.max(0.001, this.state.elapsed);
+
+        // Deniz fuel
+        if (this.state.mode === "deniz") {
+          const baseDrain = 0.18;
+          const moveDrain = 0.42 * speedMps;
+          const offDrain  = 0.95 * this.state.offTrackPenalty;
+          const drain = (baseDrain + moveDrain + offDrain) * dt;
+
+          this.state.fuel -= drain;
+          if (this.state.fuel < 0) this.state.fuel = 0;
+
+          this.ui.denizWarn.classList.toggle("hidden", this.state.onTrack);
+
+          if (this.state.fuel <= 0.01) {
+            this.state.isPlaying = false;
+            alert("YAKIT BİTTİ! Pist sıfırlanıyor.");
+            this.resetLevel();
+            return;
+          }
+        }
+
+        // Checkpoints
+        const cp = this.state.checkpoints[this.state.currentCp];
+        if (cp && Math.hypot(this.state.x - cp.x, this.state.y - cp.y) < cp.r) {
+          this.state.currentCp++;
+          this.ui.progressBar.style.width = (this.state.currentCp / this.state.checkpoints.length * 100) + "%";
+          this.ui.cpNow.textContent = this.state.currentCp;
+
+          if (this.state.currentCp >= this.state.checkpoints.length) {
+            this.state.isPlaying = false;
+            this.ui.complete.classList.remove("hidden");
+
+            const avgSpeedKmh = (this.state.totalDistM / Math.max(0.001, this.state.elapsed)) * 3.6;
+            if (this.state.mode === "holo") {
+              this.ui.levelStats.textContent = "Analiz tamamlandı: Yol–yer değiştirme–hız farklarını gözlemledin.";
+            } else {
+              this.ui.levelStats.textContent =
+                `Tebrikler! Süre: ${this.fmtTime(this.state.elapsed)} • Ortalama sürat: ${avgSpeedKmh.toFixed(1)} km/h • Kalan yakıt: ${Math.round(this.state.fuel)}%`;
+            }
+          }
+        }
+
+        // UI update
+        if (this.state.mode === "holo") {
+          this.ui.blDist.textContent = this.state.totalDistM.toFixed(1);
+          this.ui.blDisp.textContent = dispM.toFixed(1);
+          this.ui.blTime.textContent = this.state.elapsed.toFixed(1);
+          this.ui.blSpeed.textContent = Math.round(speedKmh);
+          this.ui.blVx.textContent = vx.toFixed(2);
+          this.ui.blVy.textContent = vy.toFixed(2);
+          this.ui.blVavg.textContent = vAvg.toFixed(2);
+        } else {
+          this.ui.gameSpeed.textContent = Math.round(speedKmh);
+          this.ui.fuelBar.style.width = Math.max(0, this.state.fuel) + "%";
+          this.ui.fuelText.textContent = Math.round(this.state.fuel) + "%";
+          this.ui.offtrackPen.textContent = Math.round(this.state.offTrackPenalty * 100) + "%";
+          this.ui.lapTime.textContent = this.fmtTime(this.state.elapsed);
+
+          this.ui.dzDist.textContent = this.state.totalDistM.toFixed(1);
+          this.ui.dzDisp.textContent = dispM.toFixed(1);
+          this.ui.dzVx.textContent = vx.toFixed(2);
+          this.ui.dzVy.textContent = vy.toFixed(2);
+          this.ui.dzVavg.textContent = vAvg.toFixed(2);
+        }
+      },
+
+      drawBackgroundGrid(ctx, w, h, alpha=0.08) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
+        ctx.lineWidth = 1;
+        for (let x=0; x<=w; x+=40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+        for (let y=0; y<=h; y+=40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+        ctx.restore();
+      },
+
+      drawArrow(ctx, x1, y1, x2, y2, color) {
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6,6]);
+        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 16*Math.cos(ang - Math.PI/6), y2 - 16*Math.sin(ang - Math.PI/6));
+        ctx.lineTo(x2 - 16*Math.cos(ang + Math.PI/6), y2 - 16*Math.sin(ang + Math.PI/6));
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      },
+
+      // FIX: ctx parametresi tekrar tanımlanmadı (önceki hatayı kaldırdık).
+      drawDrone(ctx, x, y, angleDeg, mode, tSec, speedPxS) {
+        const rad = angleDeg * Math.PI / 180;
+        const pulse = 0.5 + 0.5*Math.sin(tSec*10);
+        const rotorPhase = tSec * (6 + Math.abs(speedPxS)/120);
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rad);
+
+        ctx.save();
+        const glow = (mode==="deniz") ? "rgba(59,130,246,0.35)" : "rgba(0,243,255,0.25)";
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = (mode==="deniz") ? 18 : 22;
+
+        ctx.fillStyle = (mode==="deniz") ? "#1e293b" : "rgba(30,41,59,0.55)";
+        ctx.beginPath(); ctx.arc(0,0,13,0,Math.PI*2); ctx.fill();
+
+        ctx.fillStyle = (mode==="deniz") ? "#3b82f6" : "rgba(59,130,246,0.65)";
+        ctx.fillRect(-8,-8,16,16);
+
+        const rotorColor = (mode==="deniz") ? (speedPxS>=0 ? "#22d3ee" : "#64748b") : "rgba(0,243,255,0.70)";
+        ctx.strokeStyle = rotorColor;
+        ctx.lineWidth = (mode==="deniz") ? 2 : 1.6;
+
+        const o = rotorPhase;
+        const drawRotor = (rx, ry, sgn) => {
+          ctx.beginPath();
+          ctx.arc(rx, ry, 9, o*sgn, Math.PI + o*sgn);
+          ctx.stroke();
+        };
+        drawRotor( 14,  14,  1);
+        drawRotor( 14, -14, -1);
+        drawRotor(-14,  14, -1);
+        drawRotor(-14, -14,  1);
+
+        const thrust = Math.min(1, Math.abs(speedPxS) / 520);
+
+        if (mode === "deniz") {
+          ctx.fillStyle = `rgba(255,255,255,${0.10 + 0.25*thrust*pulse})`;
+          ctx.beginPath();
+          ctx.moveTo(10, 6);
+          ctx.lineTo(70, 24);
+          ctx.lineTo(70, -24);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // HOLO feneri
+          const a = 0.08 + 0.22 * thrust * (0.6 + 0.4*pulse);
+          ctx.fillStyle = `rgba(0,243,255,${a})`;
+          ctx.beginPath();
+          ctx.moveTo(10, 0);
+          ctx.lineTo(74, 26);
+          ctx.lineTo(74, -26);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = `rgba(255,255,255,${0.04 + 0.08*thrust})`;
+          ctx.beginPath();
+          ctx.moveTo(12, 0);
+          ctx.lineTo(62, 12);
+          ctx.lineTo(62, -12);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.restore();
+
+        if (mode==="holo") {
+          ctx.strokeStyle = "rgba(0,243,255,0.35)";
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(0,0,16,0,Math.PI*2); ctx.stroke();
+        }
+
+        ctx.restore();
+      },
+
+      draw(dt) {
+        if (!this.state.lvlData) return;
+        const ctx = this.ctx;
+        const w = this.canvas.clientWidth;
+        const h = this.canvas.clientHeight;
+
+        ctx.clearRect(0,0,w,h);
+
+        ctx.fillStyle = "rgba(0,0,0,0.75)";
+        ctx.fillRect(0,0,w,h);
+
+        if (this.state.mode==="holo") this.drawBackgroundGrid(ctx, w, h, 0.06);
+
+        this.state.lvlData.draw(ctx, this.state.mode);
+
+        if (this.state.mode==="holo" && this.state.path.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = "#eab308";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(this.state.path[0].x, this.state.path[0].y);
+          for (const p of this.state.path) ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+          ctx.restore();
+
+          this.drawArrow(ctx, this.state.startPos.x, this.state.startPos.y, this.state.x, this.state.y, "#00f3ff");
+        }
+
+        const cp = this.state.checkpoints[this.state.currentCp];
+        if (cp) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(34,197,94,0.9)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6,6]);
+          ctx.beginPath(); ctx.arc(cp.x, cp.y, cp.r, 0, Math.PI*2); ctx.stroke();
+          ctx.setLineDash([]);
+
+          const ang = Math.atan2(cp.y - this.state.y, cp.x - this.state.x);
+          ctx.translate(this.state.x, this.state.y);
+          ctx.rotate(ang);
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath();
+          ctx.moveTo(42, 0);
+          ctx.lineTo(30, 6);
+          ctx.lineTo(30,-6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        this.drawDrone(ctx, this.state.x, this.state.y, this.state.angle, this.state.mode, this.lastT/1000, this.state.speed);
+
+        const g = ctx.createRadialGradient(w/2,h/2, Math.min(w,h)*0.2, w/2,h/2, Math.min(w,h)*0.75);
+        g.addColorStop(0, "rgba(0,0,0,0)");
+        g.addColorStop(1, "rgba(0,0,0,0.45)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0,0,w,h);
+      }
+    };
+  </script>
+</body>
+</html>

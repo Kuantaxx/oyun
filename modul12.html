@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TYMM Fizik V9.5: Sıvı Basıncı (P=ρgh)</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Rajdhani', sans-serif; background:#0f172a; color:#e2e8f0; overflow:hidden; }
+    .font-tech { font-family: 'Orbitron', sans-serif; }
+
+    .bubble{ position:absolute; background:rgba(255,255,255,.2); border-radius:50%; animation:rise 4s infinite ease-in; }
+    @keyframes rise{0%{transform:translateY(0) scale(1);opacity:0}50%{opacity:1}100%{transform:translateY(-300px) scale(1.5);opacity:0}}
+
+    .modal-enter{ animation:fade-in-up .5s ease-out forwards; }
+    @keyframes fade-in-up{ from{opacity:0; transform:translateY(20px)} to{opacity:1; transform:translateY(0)} }
+
+    :root{
+      --dpad: clamp(46px, 6.2vh, 64px);
+      --gap: clamp(8px, 1.4vh, 12px);
+    }
+    .dpad-btn{ user-select:none; -webkit-user-select:none; touch-action:none; }
+    .dpad-btn:active{ transform:scale(.96); }
+
+    /* ALT TEK SATIR HUD */
+    .bottom-hud{
+      font-size: 12px;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+    .hud-chip{
+      border:1px solid rgba(148,163,184,0.22);
+      background: rgba(2,6,23,0.38);
+      padding: 6px 10px;
+      border-radius: 999px;
+      display:inline-flex;
+      align-items:center;
+      gap: 6px;
+    }
+    .dot{
+      width: 20px; height: 20px;
+      border-radius: 999px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      font-weight: 800;
+      font-size: 11px;
+      border: 1px solid rgba(148,163,184,0.30);
+      background: rgba(15,23,42,0.55);
+      color: rgba(226,232,240,0.9);
+    }
+    .dot.done{
+      background: rgba(34,197,94,0.88);
+      border-color: rgba(34,197,94,0.95);
+      color: #fff;
+    }
+
+    @media (max-height: 720px){
+      .tight-pad{ padding:.75rem !important; }
+      .hide-short{ display:none !important; }
+    }
+  </style>
+</head>
+
+<body class="flex flex-col h-screen select-none relative">
+
+  <!-- INTRO -->
+  <div id="intro-modal" class="absolute inset-0 z-[60] bg-slate-900/95 backdrop-blur-sm flex items-center justify-center">
+    <div class="max-w-5xl w-full mx-4 modal-enter bg-slate-900 border border-cyan-500/30 p-8 rounded-2xl shadow-[0_0_50px_rgba(6,182,212,0.15)] relative overflow-hidden">
+      <div class="text-center mb-6 relative z-10">
+        <div class="inline-block p-4 rounded-full bg-cyan-900/30 border border-cyan-500/50 mb-4 animate-bounce">
+          <i class="fa-solid fa-gauge-high text-4xl text-cyan-400"></i>
+        </div>
+        <h1 class="font-tech text-3xl text-white mb-2 tracking-wider">SIVI BASINCI SİMÜLASYONU</h1>
+        <p class="text-slate-400 font-mono">Yalnız sıvı basıncı: P = ρ g h</p>
+      </div>
+
+      <!-- MODE PICK (intro) -->
+      <div class="flex items-center justify-center gap-3 mb-6">
+        <button id="intro-btn-holo" onclick="setIntroMode('holo')"
+          class="px-5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:border-blue-500 hover:text-blue-300 transition flex items-center gap-2">
+          <i class="fa-solid fa-eye"></i><span class="text-xs font-bold">HOLO-G</span>
+        </button>
+        <button id="intro-btn-deniz" onclick="setIntroMode('deniz')"
+          class="px-5 py-2 rounded-xl bg-slate-800 border border-cyan-500 text-cyan-300 shadow-[0_0_18px_rgba(6,182,212,0.18)] transition flex items-center gap-2">
+          <i class="fa-solid fa-ship"></i><span class="text-xs font-bold">DENİZ</span>
+        </button>
+      </div>
+
+      <!-- HOLO GUIDE -->
+      <div id="intro-guide-holo" class="hidden">
+        <div class="grid md:grid-cols-3 gap-4 mb-6 relative z-10 text-center">
+          <div class="bg-slate-800 p-4 rounded-xl border border-blue-500/30">
+            <div class="text-2xl text-blue-300 mb-2"><i class="fa-solid fa-arrows-up-down"></i></div>
+            <h3 class="font-bold text-white text-sm">1. DERİNLİĞİ AYARLA</h3>
+            <p class="text-[10px] text-slate-400">↑ ↓ ile hedef derinliği seç.</p>
+          </div>
+          <div class="bg-slate-800 p-4 rounded-xl border border-cyan-500/30">
+            <div class="text-2xl text-cyan-300 mb-2"><i class="fa-solid fa-layer-group"></i></div>
+            <h3 class="font-bold text-white text-sm">2. İZOBARLARI GÖZLE</h3>
+            <p class="text-[10px] text-slate-400">Derinlik arttıkça P artar (P=ρgh).</p>
+          </div>
+          <div class="bg-slate-800 p-4 rounded-xl border border-green-500/30">
+            <div class="text-2xl text-green-400 mb-2"><i class="fa-solid fa-microchip"></i></div>
+            <h3 class="font-bold text-white text-sm">3. ÖLÇÜM AL</h3>
+            <p class="text-[10px] text-slate-400">Merkez tuş/Space ile anlık ölçümü kontrol et.</p>
+          </div>
+        </div>
+        <div class="text-center text-[11px] text-slate-400 mb-6">
+          HOLO-G: <span class="text-slate-200 font-mono">izobar çizgileri + P etiketi</span> ile ilişkiyi görselleştirir.
+        </div>
+      </div>
+
+      <!-- DENIZ GUIDE -->
+      <div id="intro-guide-deniz">
+        <div class="grid md:grid-cols-3 gap-4 mb-6 relative z-10 text-center">
+          <div class="bg-slate-800 p-4 rounded-xl border border-cyan-500/30">
+            <div class="text-2xl text-cyan-300 mb-2"><i class="fa-solid fa-location-dot"></i></div>
+            <h3 class="font-bold text-white text-sm">1. NOKTALARI BUL</h3>
+            <p class="text-[10px] text-slate-400">A, B, C noktalarına git (←→, ↑↓).</p>
+          </div>
+          <div class="bg-slate-800 p-4 rounded-xl border border-amber-500/30">
+            <div class="text-2xl text-amber-300 mb-2"><i class="fa-solid fa-gauge-simple-high"></i></div>
+            <h3 class="font-bold text-white text-sm">2. YAVAŞLA</h3>
+            <p class="text-[10px] text-slate-400">Ölçüm için |v| &lt; 0.35 olmalı.</p>
+          </div>
+          <div class="bg-slate-800 p-4 rounded-xl border border-green-500/30">
+            <div class="text-2xl text-green-400 mb-2"><i class="fa-solid fa-microchip"></i></div>
+            <h3 class="font-bold text-white text-sm">3. ÖLÇ & TAMAMLA</h3>
+            <p class="text-[10px] text-slate-400">Merkez tuş/Space ile ölç; 3/3 görevi bitir.</p>
+          </div>
+        </div>
+        <div class="text-center text-[11px] text-slate-400 mb-6">
+          DENİZ: <span class="text-slate-200 font-mono">A-B-C görevleri</span> ile derinliğe bağlı basıncı “oyun” olarak pekiştirir.
+        </div>
+      </div>
+
+      <button onclick="startGame()" class="w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold py-4 rounded-xl transition shadow-lg transform hover:scale-[1.01] relative z-10">
+        BAŞLAT
+      </button>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="h-16 bg-slate-900 border-b border-slate-700 flex items-center justify-between px-6 shrink-0 z-40">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-cyan-900/30 rounded flex items-center justify-center border border-cyan-500/50 text-cyan-400">
+        <i class="fa-solid fa-water"></i>
+      </div>
+      <div>
+        <h1 class="font-tech text-white text-lg">TYMM FİZİK <span class="text-xs text-cyan-500 ml-2">AKIŞKANLAR</span></h1>
+        <div class="text-[10px] text-slate-500">SIVI BASINCI — P = ρgh</div>
+      </div>
+    </div>
+
+    <div class="flex gap-2">
+      <button onclick="setMode('holo')" id="btn-holo"
+        class="px-4 py-2 rounded bg-slate-800 border border-slate-700 hover:border-blue-500 text-slate-400 hover:text-blue-400 transition flex items-center gap-2">
+        <i class="fa-solid fa-eye"></i> <span class="text-xs font-bold">HOLO-G</span>
+      </button>
+      <button onclick="setMode('deniz')" id="btn-deniz"
+        class="px-4 py-2 rounded bg-slate-800 border border-cyan-500 text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.3)] flex items-center gap-2">
+        <i class="fa-solid fa-ship"></i> <span class="text-xs font-bold">DENİZ</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden">
+
+    <!-- CANVAS -->
+    <main class="flex-1 relative bg-slate-900 flex items-center justify-center overflow-hidden" id="canvas-container">
+      <div class="absolute inset-0 bg-gradient-to-b from-cyan-900/20 to-blue-950 z-0"></div>
+      <div id="bubbles-container" class="absolute inset-0 z-0 pointer-events-none"></div>
+
+      <!-- ALT TEK SATIR HUD -->
+      <div class="absolute bottom-2 left-2 right-2 z-30 pointer-events-none">
+        <div class="bottom-hud bg-slate-900/60 border border-slate-700 rounded-2xl px-3 py-2 backdrop-blur-sm shadow-[0_0_18px_rgba(6,182,212,0.06)] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="hud-chip text-cyan-200 font-tech"><i class="fa-solid fa-function"></i><span class="hide-short">P=ρgh</span></span>
+            <span class="hud-chip text-slate-200 font-mono"><span class="text-slate-400">h</span>=<span id="val-depth">0.0m</span></span>
+            <span class="hud-chip text-slate-200 font-mono"><span class="text-slate-400">P</span>=<span id="val-pressure">0kPa</span></span>
+            <span class="hud-chip text-slate-200 font-mono"><span class="text-slate-400">ρ</span>=<span id="val-rho">1000</span></span>
+            <span class="hud-chip text-slate-200 font-mono"><span class="text-slate-400">|v|</span>=<span id="val-speed">0.00</span></span>
+            <span class="hud-chip"><span class="text-slate-400">DURUM</span><span id="status-badge" class="font-bold text-green-400 ml-1">SABİT</span></span>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="mode-pill" class="hud-chip text-cyan-200"><i class="fa-solid fa-ship"></i><span class="hide-short">DENİZ</span></span>
+
+            <span id="mission-mini" class="hud-chip">
+              <span class="text-slate-400 hide-short">Görev</span>
+              <span id="mA" class="dot">A</span>
+              <span id="mB" class="dot">B</span>
+              <span id="mC" class="dot">C</span>
+              <span class="text-slate-200 font-mono"><span id="mission-count">0</span>/3</span>
+            </span>
+
+            <span id="holo-mini" class="hud-chip hidden text-blue-200">
+              <i class="fa-solid fa-eye"></i><span class="hide-short">İzobar</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BAŞARI -->
+      <div id="mission-win" class="absolute inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm">
+        <div class="text-center p-8 border border-green-500 rounded-2xl bg-green-900/20">
+          <i class="fa-solid fa-trophy text-6xl text-yellow-400 mb-4 animate-bounce"></i>
+          <h2 class="text-4xl font-tech text-white mb-2">GÖREV TAMAMLANDI!</h2>
+          <p class="text-slate-300 mb-6">A–B–C ölçümleri başarıyla alındı.</p>
+          <button onclick="resetSim()" class="px-8 py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded font-bold shadow-lg transition">YENİ GÖREV</button>
+        </div>
+      </div>
+
+      <canvas id="simCanvas" class="relative z-10 w-full h-full cursor-crosshair"></canvas>
+    </main>
+
+    <!-- RIGHT PANEL (CONTROLS ONLY) -->
+    <aside class="w-80 bg-slate-900 border-l border-slate-800 z-20 shadow-xl relative">
+      <div class="h-full flex flex-col overflow-hidden tight-pad p-4" style="gap: var(--gap);">
+
+        <div class="bg-slate-800 rounded-2xl border border-slate-700 p-4 flex-1 flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-xs font-bold text-slate-200"><i class="fa-solid fa-sliders mr-2"></i>KONTROLLER</div>
+            <div class="text-[10px] text-slate-500">Hedef: <span id="val-targetDepth" class="text-slate-200 font-mono">0%</span></div>
+          </div>
+
+          <label class="text-[10px] text-slate-400 font-bold mb-1">SIVI TÜRÜ (ρ)</label>
+          <select id="sel-liquid" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 mb-3">
+            <option value="1000">Su (ρ=1000 kg/m³)</option>
+            <option value="1025">Deniz suyu (ρ=1025)</option>
+            <option value="850">Yağ (ρ=850)</option>
+          </select>
+
+          <div class="flex-1 flex items-center justify-center">
+            <div class="grid grid-cols-3 gap-2 justify-items-center">
+              <div></div>
+              <button class="dpad-btn rounded-2xl bg-slate-900 border border-slate-700 text-slate-200"
+                style="width:var(--dpad);height:var(--dpad);" data-key="ArrowUp" aria-label="Yukarı"><i class="fa-solid fa-arrow-up"></i></button>
+              <div></div>
+
+              <button class="dpad-btn rounded-2xl bg-slate-900 border border-slate-700 text-slate-200"
+                style="width:var(--dpad);height:var(--dpad);" data-key="ArrowLeft" aria-label="Sol"><i class="fa-solid fa-arrow-left"></i></button>
+
+              <button id="btn-measure" class="dpad-btn rounded-2xl bg-slate-800 border border-cyan-500/35 text-cyan-100 shadow-[0_0_18px_rgba(6,182,212,0.18)]"
+                style="width:var(--dpad);height:var(--dpad);" data-key="Space" aria-label="Ölçüm"><i class="fa-solid fa-microchip text-lg"></i></button>
+
+              <button class="dpad-btn rounded-2xl bg-slate-900 border border-slate-700 text-slate-200"
+                style="width:var(--dpad);height:var(--dpad);" data-key="ArrowRight" aria-label="Sağ"><i class="fa-solid fa-arrow-right"></i></button>
+
+              <div></div>
+              <button class="dpad-btn rounded-2xl bg-slate-900 border border-slate-700 text-slate-200"
+                style="width:var(--dpad);height:var(--dpad);" data-key="ArrowDown" aria-label="Aşağı"><i class="fa-solid fa-arrow-down"></i></button>
+              <div></div>
+            </div>
+          </div>
+
+          <div class="text-[10px] text-slate-400 text-center mt-3">
+            ←→ yatay, ↑↓ derinlik, <span class="text-cyan-300 font-bold">merkez</span> ölçüm
+          </div>
+          <div class="text-[9px] text-slate-500 text-center mt-1">
+            Deniz modunda: A–B–C’ye git, yavaşla (|v|&lt;0.35) ve ölç.
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="resetSim()" class="py-3 border border-slate-600 hover:bg-slate-800 text-slate-300 rounded-xl text-xs transition">
+            <i class="fa-solid fa-rotate-right mr-1"></i> RESET
+          </button>
+          <button onclick="setMode(state.mode==='holo'?'deniz':'holo')" class="py-3 border border-cyan-500/40 hover:bg-cyan-800/20 text-cyan-200 rounded-xl text-xs transition">
+            <i class="fa-solid fa-eye mr-1"></i> MOD
+          </button>
+        </div>
+
+      </div>
+    </aside>
+
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.style.touchAction = 'none';
+
+    const ui = {
+      modal: document.getElementById('intro-modal'),
+      bubbles: document.getElementById('bubbles-container'),
+
+      valDepth: document.getElementById('val-depth'),
+      valPressure: document.getElementById('val-pressure'),
+      valRho: document.getElementById('val-rho'),
+      valSpeed: document.getElementById('val-speed'),
+      statusBadge: document.getElementById('status-badge'),
+      valTargetDepth: document.getElementById('val-targetDepth'),
+
+      selLiquid: document.getElementById('sel-liquid'),
+      btnMeasure: document.getElementById('btn-measure'),
+
+      modePill: document.getElementById('mode-pill'),
+      missionMini: document.getElementById('mission-mini'),
+      holoMini: document.getElementById('holo-mini'),
+
+      mA: document.getElementById('mA'),
+      mB: document.getElementById('mB'),
+      mC: document.getElementById('mC'),
+      missionCount: document.getElementById('mission-count'),
+
+      missionWin: document.getElementById('mission-win'),
+
+      introBtnHolo: document.getElementById('intro-btn-holo'),
+      introBtnDeniz: document.getElementById('intro-btn-deniz'),
+      introGuideHolo: document.getElementById('intro-guide-holo'),
+      introGuideDeniz: document.getElementById('intro-guide-deniz'),
+    };
+
+    let introSelectedMode = 'deniz';
+
+    let state = {
+      mode: 'deniz',
+      width: 0,
+      height: 0,
+
+      maxDepthM: 40,
+      g: 9.8,
+      rho: 1000,
+
+      surfaceY: 70,
+      bottomY: 0,
+
+      subX: 0,
+      subY: 0,
+      subVX: 0,
+      subVY: 0,
+
+      targetX: 0,
+      targetDepthPct: 0,
+      targetY: 0,
+
+      points: [],
+      pointsDone: 0,
+      measureRadius: 46,
+      speedLimit: 0.35,
+
+      gameActive: false
+    };
+
+    const keys = { ArrowLeft:false, ArrowRight:false, ArrowUp:false, ArrowDown:false };
+    let pointerCtl = { active:false, id:null };
+
+    window.addEventListener('resize', () => { resize(); if(state.gameActive) spawnPoints(); });
+    ui.selLiquid.addEventListener('change', () => state.rho = parseFloat(ui.selLiquid.value));
+
+    document.addEventListener('keydown', (e) => {
+      if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) e.preventDefault();
+      if (e.key in keys) keys[e.key] = true;
+      if (e.key === " " || e.code === "Space") { e.preventDefault(); attemptMeasure(); }
+    }, { passive:false });
+
+    document.addEventListener('keyup', (e) => { if (e.key in keys) keys[e.key] = false; });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      pointerCtl.active = true;
+      pointerCtl.id = e.pointerId;
+      canvas.setPointerCapture(e.pointerId);
+      applyPointerTarget(e);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pointerCtl.active || e.pointerId !== pointerCtl.id) return;
+      applyPointerTarget(e);
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== pointerCtl.id) return;
+      pointerCtl.active = false;
+      pointerCtl.id = null;
+    });
+    canvas.addEventListener('pointercancel', () => { pointerCtl.active=false; pointerCtl.id=null; });
+
+    function applyPointerTarget(e) {
+      const rect = canvas.getBoundingClientRect();
+      const px = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const py = (e.clientY - rect.top) * (canvas.height / rect.height);
+      state.targetX = clamp(px, 60, state.width - 60);
+      const depthM = yToDepth(py);
+      state.targetDepthPct = clamp((depthM / state.maxDepthM) * 100, 0, 100);
+    }
+
+    document.querySelectorAll('.dpad-btn').forEach(btn => {
+      const k = btn.getAttribute('data-key');
+      const down = (ev) => {
+        ev.preventDefault();
+        if (k === "Space") attemptMeasure();
+        else if (k in keys) keys[k] = true;
+      };
+      const up = (ev) => {
+        ev.preventDefault();
+        if (k in keys) keys[k] = false;
+      };
+      btn.addEventListener('touchstart', down, { passive:false });
+      btn.addEventListener('touchend', up, { passive:false });
+      btn.addEventListener('touchcancel', up, { passive:false });
+      btn.addEventListener('mousedown', down);
+      btn.addEventListener('mouseup', up);
+      btn.addEventListener('mouseleave', up);
+    });
+
+    // INTRO MODE SWITCH
+    function setIntroMode(mode){
+      introSelectedMode = mode;
+
+      if(mode === 'deniz'){
+        ui.introBtnDeniz.className = "px-5 py-2 rounded-xl bg-slate-800 border border-cyan-500 text-cyan-300 shadow-[0_0_18px_rgba(6,182,212,0.18)] transition flex items-center gap-2";
+        ui.introBtnHolo.className  = "px-5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:border-blue-500 hover:text-blue-300 transition flex items-center gap-2";
+        ui.introGuideDeniz.classList.remove('hidden');
+        ui.introGuideHolo.classList.add('hidden');
+      } else {
+        ui.introBtnHolo.className  = "px-5 py-2 rounded-xl bg-slate-800 border border-blue-500 text-blue-200 shadow-[0_0_18px_rgba(59,130,246,0.16)] transition flex items-center gap-2";
+        ui.introBtnDeniz.className = "px-5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:border-cyan-500 hover:text-cyan-300 transition flex items-center gap-2";
+        ui.introGuideHolo.classList.remove('hidden');
+        ui.introGuideDeniz.classList.add('hidden');
+      }
+    }
+
+    function startGame(){
+      ui.modal.classList.add('hidden');
+      state.mode = introSelectedMode;     // seçilen modla başla
+      resetSim();
+      createBubbles();
+      loop();
+    }
+
+    function resize(){
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+      state.width = canvas.width;
+      state.height = canvas.height;
+
+      state.surfaceY = 70;
+      state.bottomY = state.height - 60;
+    }
+
+    function createBubbles(){
+      ui.bubbles.innerHTML = '';
+      for(let i=0;i<20;i++){
+        const b = document.createElement('div');
+        b.className = 'bubble';
+        b.style.left = Math.random()*100 + '%';
+        b.style.width = (Math.random()*10+5) + 'px';
+        b.style.height = b.style.width;
+        b.style.animationDuration = (Math.random()*3+2) + 's';
+        b.style.animationDelay = Math.random()*5 + 's';
+        ui.bubbles.appendChild(b);
+      }
+    }
+
+    function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+    function yToDepth(y){
+      const t = (y - state.surfaceY) / (state.bottomY - state.surfaceY);
+      return clamp(t,0,1) * state.maxDepthM;
+    }
+    function depthToY(depthM){
+      const t = clamp(depthM / state.maxDepthM, 0, 1);
+      return state.surfaceY + t * (state.bottomY - state.surfaceY);
+    }
+    function pressureKPa(depthM){
+      return (state.rho * state.g * depthM) / 1000;
+    }
+
+    function setMode(mode){
+      state.mode = mode;
+      document.getElementById('btn-holo').classList.toggle('border-blue-500', mode === 'holo');
+      document.getElementById('btn-deniz').classList.toggle('border-cyan-500', mode === 'deniz');
+
+      if(mode === 'deniz'){
+        ui.modePill.innerHTML = '<i class="fa-solid fa-ship"></i><span class="hide-short">DENİZ</span>';
+        ui.modePill.className = 'hud-chip text-cyan-200';
+        ui.missionMini.classList.remove('hidden');
+        ui.holoMini.classList.add('hidden');
+        ui.missionWin.classList.add('hidden');
+        ui.missionWin.classList.remove('flex');
+      } else {
+        ui.modePill.innerHTML = '<i class="fa-solid fa-eye"></i><span class="hide-short">HOLO-G</span>';
+        ui.modePill.className = 'hud-chip text-blue-200';
+        ui.missionMini.classList.add('hidden');
+        ui.holoMini.classList.remove('hidden');
+      }
+    }
+
+    function spawnPoints(){
+      const left = state.width * 0.22;
+      const mid  = state.width * 0.52;
+      const right= state.width * 0.82;
+
+      const yA = depthToY(10);
+      const yB = depthToY(22);
+      const yC = depthToY(34);
+
+      state.points = [
+        { label:"A", x:left,  y:yA, done:false },
+        { label:"B", x:right, y:yB, done:false },
+        { label:"C", x:mid,   y:yC, done:false }
+      ];
+      state.pointsDone = 0;
+      updateMissionMini();
+    }
+
+    function resetSim(){
+      resize();
+      state.rho = parseFloat(ui.selLiquid.value);
+
+      state.subX = state.width/2;
+      state.subY = state.surfaceY;
+      state.subVX = 0;
+      state.subVY = 0;
+
+      state.targetX = state.subX;
+      state.targetDepthPct = 0;
+      state.targetY = state.subY;
+
+      spawnPoints();
+
+      state.gameActive = true;
+      setMode(state.mode);
+    }
+
+    function updateMissionMini(){
+      ui.missionCount.textContent = String(state.pointsDone);
+      const a = state.points.find(p=>p.label==="A")?.done;
+      const b = state.points.find(p=>p.label==="B")?.done;
+      const c = state.points.find(p=>p.label==="C")?.done;
+
+      ui.mA.classList.toggle('done', !!a);
+      ui.mB.classList.toggle('done', !!b);
+      ui.mC.classList.toggle('done', !!c);
+    }
+
+    function flashMeasure(ok){
+      const btn = ui.btnMeasure;
+      btn.style.backgroundColor = ok ? "#166534" : "#7f1d1d";
+      btn.innerHTML = ok ? '<i class="fa-solid fa-check text-lg"></i>' : '<i class="fa-solid fa-triangle-exclamation text-lg"></i>';
+      setTimeout(()=>{
+        btn.style.backgroundColor = "";
+        btn.innerHTML = '<i class="fa-solid fa-microchip text-lg"></i>';
+      }, 360);
+    }
+
+    function nearestPoint(x,y){
+      let best = null;
+      let bestD = 1e9;
+      for(const p of state.points){
+        const dx = p.x - x;
+        const dy = p.y - y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if(d < bestD){ bestD = d; best = p; }
+      }
+      if(best && bestD <= state.measureRadius) return { point: best, dist: bestD };
+      return { point: null, dist: bestD };
+    }
+
+    function attemptMeasure(){
+      if(!state.gameActive) return;
+      const speed = Math.hypot(state.subVX, state.subVY);
+
+      if(state.mode === 'holo'){
+        flashMeasure(speed < state.speedLimit);
+        return;
+      }
+
+      const near = nearestPoint(state.subX, state.subY);
+      if(!near.point) { flashMeasure(false); return; }
+      if(near.point.done) { flashMeasure(false); return; }
+      if(speed >= state.speedLimit) { flashMeasure(false); return; }
+
+      near.point.done = true;
+      state.pointsDone++;
+      updateMissionMini();
+      flashMeasure(true);
+
+      if(state.pointsDone >= 3){
+        state.gameActive = false;
+        ui.missionWin.classList.remove('hidden');
+        ui.missionWin.classList.add('flex');
+      }
+    }
+
+    function updatePhysics(){
+      if(!state.gameActive) return;
+
+      const depthStep = 0.9; // %
+      if(keys.ArrowUp) state.targetDepthPct = clamp(state.targetDepthPct - depthStep, 0, 100);
+      if(keys.ArrowDown) state.targetDepthPct = clamp(state.targetDepthPct + depthStep, 0, 100);
+
+      const xStep = 6.0; // px
+      if(keys.ArrowLeft) state.targetX = clamp(state.targetX - xStep, 60, state.width - 60);
+      if(keys.ArrowRight) state.targetX = clamp(state.targetX + xStep, 60, state.width - 60);
+
+      const targetDepthM = (state.targetDepthPct/100) * state.maxDepthM;
+      state.targetY = depthToY(targetDepthM);
+      ui.valTargetDepth.textContent = Math.round(state.targetDepthPct) + "%";
+
+      const ex = state.targetX - state.subX;
+      const ey = state.targetY - state.subY;
+      const spring = 0.018;
+      const damping = 0.86;
+
+      state.subVX = (state.subVX + ex * spring) * damping;
+      state.subVY = (state.subVY + ey * spring) * damping;
+
+      state.subX += state.subVX;
+      state.subY += state.subVY;
+
+      if(state.subX < 60){ state.subX=60; state.subVX=0; }
+      if(state.subX > state.width-60){ state.subX=state.width-60; state.subVX=0; }
+      if(state.subY < state.surfaceY){ state.subY=state.surfaceY; state.subVY=0; }
+      if(state.subY > state.bottomY){ state.subY=state.bottomY; state.subVY=0; }
+
+      const depthM = yToDepth(state.subY);
+      const pNow = pressureKPa(depthM);
+      const speed = Math.hypot(state.subVX, state.subVY);
+
+      ui.valDepth.textContent = depthM.toFixed(1) + "m";
+      ui.valPressure.textContent = pNow.toFixed(0) + "kPa";
+      ui.valRho.textContent = state.rho.toFixed(0);
+      ui.valSpeed.textContent = speed.toFixed(2);
+
+      if(speed < 0.25){
+        ui.statusBadge.textContent = "SABİT";
+        ui.statusBadge.className = "font-bold text-green-400 ml-1";
+      } else if(state.subVY > 0.02){
+        ui.statusBadge.textContent = "İNİŞ";
+        ui.statusBadge.className = "font-bold text-red-400 ml-1";
+      } else if(state.subVY < -0.02){
+        ui.statusBadge.textContent = "ÇIKIŞ";
+        ui.statusBadge.className = "font-bold text-blue-400 ml-1";
+      } else {
+        ui.statusBadge.textContent = "YATAY";
+        ui.statusBadge.className = "font-bold text-cyan-300 ml-1";
+      }
+    }
+
+    function draw(){
+      ctx.clearRect(0,0,state.width,state.height);
+
+      // yüzey
+      ctx.save();
+      ctx.strokeStyle = "rgba(34,211,238,0.22)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([10,8]);
+      ctx.beginPath();
+      ctx.moveTo(0, state.surfaceY);
+      ctx.lineTo(state.width, state.surfaceY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      drawTargetCrosshair();
+
+      if(state.mode === 'deniz') drawPoints();
+      else { drawIsobars(); drawPressureTag(); }
+
+      drawSubmarine(state.subX, state.subY);
+    }
+
+    function drawTargetCrosshair(){
+      ctx.save();
+      ctx.strokeStyle = "rgba(6,182,212,0.12)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8,10]);
+
+      ctx.beginPath();
+      ctx.moveTo(state.targetX, state.surfaceY);
+      ctx.lineTo(state.targetX, state.bottomY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0, state.targetY);
+      ctx.lineTo(state.width, state.targetY);
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "rgba(6,182,212,0.40)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(state.targetX, state.targetY, 14, 0, Math.PI*2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPoints(){
+      const t = Date.now()*0.004;
+      for(const p of state.points){
+        const pulse = 6 + Math.sin(t)*2;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        ctx.shadowColor = p.done ? "#22c55e" : "#facc15";
+        ctx.shadowBlur = 18;
+
+        ctx.strokeStyle = p.done ? "rgba(34,197,94,0.85)" : "rgba(250,204,21,0.85)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0,0, 18 + pulse*0.3, 0, Math.PI*2);
+        ctx.stroke();
+
+        ctx.fillStyle = p.done ? "rgba(34,197,94,0.95)" : "rgba(250,204,21,0.95)";
+        ctx.beginPath();
+        ctx.arc(0,0, 10, 0, Math.PI*2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(15,23,42,0.95)";
+        ctx.font = "bold 14px Orbitron, Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(p.label, 0, 0);
+
+        if(!p.done){
+          ctx.strokeStyle = "rgba(148,163,184,0.12)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(0,0, state.measureRadius, 0, Math.PI*2);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    function drawIsobars(){
+      ctx.save();
+      for(let d=10; d<=state.maxDepthM; d+=10){
+        const y = depthToY(d);
+        ctx.strokeStyle = "rgba(148,163,184,0.16)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4,10]);
+        ctx.beginPath();
+        ctx.moveTo(0,y); ctx.lineTo(state.width,y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+
+    function drawPressureTag(){
+      const depthM = yToDepth(state.subY);
+      const p = pressureKPa(depthM);
+
+      ctx.save();
+      const w=280, h=40;
+      const x=(state.width/2)-w/2, y=18;
+
+      ctx.fillStyle = "rgba(15,23,42,0.50)";
+      ctx.strokeStyle = "rgba(6,182,212,0.22)";
+      ctx.lineWidth = 1;
+      roundRect(x,y,w,h,12);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "rgba(226,232,240,0.95)";
+      ctx.font = "bold 12px Arial";
+      ctx.fillText(`P≈${p.toFixed(0)} kPa  (h=${depthM.toFixed(1)}m, ρ=${state.rho.toFixed(0)})`, x+16, y+25);
+      ctx.restore();
+
+      function roundRect(x,y,w,h,r){
+        ctx.beginPath();
+        ctx.moveTo(x+r,y);
+        ctx.arcTo(x+w,y, x+w,y+h, r);
+        ctx.arcTo(x+w,y+h, x,y+h, r);
+        ctx.arcTo(x,y+h, x,y, r);
+        ctx.arcTo(x,y, x+w,y, r);
+        ctx.closePath();
+      }
+    }
+
+    // Submarine (MİLDEN)
+    function drawSubmarine(x, y){
+      ctx.save();
+      ctx.translate(x,y);
+
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = "#000";
+      ctx.beginPath(); ctx.ellipse(0, 20, 58, 16, 0, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha = 1;
+
+      const propAngle = Date.now()*0.03;
+      ctx.save();
+      ctx.translate(-62,0);
+      roundedRect(-8,-8,16,16,6, "#334155");
+      ctx.translate(-10,0);
+      ctx.rotate(propAngle);
+      ctx.fillStyle = "#64748b";
+      for(let i=0;i<3;i++){
+        ctx.rotate((Math.PI*2)/3);
+        ctx.beginPath();
+        ctx.moveTo(0,0);
+        ctx.quadraticCurveTo(-18,-6,-22,0);
+        ctx.quadraticCurveTo(-18,6,0,0);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      const hullGrad = ctx.createLinearGradient(-55,-25,55,25);
+      hullGrad.addColorStop(0,"#fbbf24");
+      hullGrad.addColorStop(0.5,"#f59e0b");
+      hullGrad.addColorStop(1,"#b45309");
+
+      ctx.fillStyle = hullGrad;
+      capsule(-55,-22,110,44,22); ctx.fill();
+      ctx.strokeStyle = "rgba(30,41,59,0.45)";
+      ctx.lineWidth = 2;
+      capsule(-55,-22,110,44,22); ctx.stroke();
+
+      const towerGrad = ctx.createLinearGradient(-10,-38,20,-8);
+      towerGrad.addColorStop(0,"#f59e0b");
+      towerGrad.addColorStop(1,"#d97706");
+      ctx.fillStyle = towerGrad;
+      roundPath(-10,-40,34,18,8); ctx.fill();
+      ctx.strokeStyle = "rgba(30,41,59,0.35)"; ctx.stroke();
+
+      ctx.fillStyle = "#d97706";
+      roundPath(6,-55,8,18,4); ctx.fill();
+      ctx.fillStyle = "#fb7185";
+      roundPath(3,-58,14,6,3); ctx.fill();
+
+      const glassGrad = ctx.createRadialGradient(20,-6,2, 15,-10,16);
+      glassGrad.addColorStop(0,"rgba(255,255,255,0.9)");
+      glassGrad.addColorStop(0.3,"rgba(59,130,246,0.9)");
+      glassGrad.addColorStop(1,"rgba(30,64,175,0.75)");
+      ctx.fillStyle = glassGrad;
+      ctx.beginPath(); ctx.arc(22,-3,14,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle="rgba(203,213,225,0.4)"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(22,-3,14,0,Math.PI*2); ctx.stroke();
+
+      ctx.fillStyle="rgba(30,41,59,0.55)";
+      ctx.beginPath();
+      ctx.moveTo(10,18); ctx.lineTo(28,18); ctx.lineTo(18,30);
+      ctx.closePath(); ctx.fill();
+
+      ctx.save();
+      ctx.font = "bold 12px Orbitron, Arial";
+      ctx.fillStyle = "rgba(15,23,42,0.9)";
+      ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      ctx.lineWidth = 2;
+      ctx.strokeText("MİLDEN", -12, 5);
+      ctx.fillText("MİLDEN", -12, 5);
+      ctx.restore();
+
+      ctx.restore();
+
+      function capsule(x,y,w,h,r){
+        ctx.beginPath();
+        ctx.moveTo(x+r,y);
+        ctx.arcTo(x+w,y, x+w,y+h, r);
+        ctx.arcTo(x+w,y+h, x,y+h, r);
+        ctx.arcTo(x,y+h, x,y, r);
+        ctx.arcTo(x,y, x+w,y, r);
+        ctx.closePath();
+      }
+      function roundPath(x,y,w,h,r){
+        ctx.beginPath();
+        ctx.moveTo(x+r,y);
+        ctx.arcTo(x+w,y,x+w,y+h,r);
+        ctx.arcTo(x+w,y+h,x,y+h,r);
+        ctx.arcTo(x,y+h,x,y,r);
+        ctx.arcTo(x,y,x+w,y,r);
+        ctx.closePath();
+      }
+      function roundedRect(x,y,w,h,r, fill){
+        ctx.fillStyle = fill;
+        roundPath(x,y,w,h,r);
+        ctx.fill();
+      }
+    }
+
+    function loop(){
+      updatePhysics();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // STARTUP
+    resize();
+    setIntroMode('deniz');  // girişte varsayılan
+    setMode('deniz');       // HUD başlangıç
+  </script>
+</body>
+</html>
